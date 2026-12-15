@@ -1,0 +1,30 @@
+import Layout from './components/Layout'
+import { Empty, Link } from './components/ui'
+import { useLocation } from './lib/navigation'
+import AuthPage from './pages/AuthPage'
+import BranchPage from './pages/BranchPage'
+import HomePage from './pages/HomePage'
+import MyPage from './pages/MyPage'
+import { CheckoutPage, CompletePage, PaymentReturnPage } from './pages/PaymentPages'
+import SearchPage from './pages/SearchPage'
+
+// 메뉴와 결제 복귀 주소가 같은 진입점으로 들어와 URL에 맞는 화면을 렌더링한다.
+function screen(path, params) {
+  if (path === '/') return <HomePage />
+  if (path === '/search/map' || path === '/search/list') return <SearchPage key={path + (params.get('region') ?? '')} mode={path.endsWith('/map') ? 'map' : 'list'} params={params} />
+  const branch = path.match(/^\/branches\/([\w-]+)$/)
+  if (branch) return <BranchPage id={branch[1]} params={params} />
+  if (path === '/payments/checkout') return <CheckoutPage id={params.get('reservationId')} />
+  if (path === '/payments/success' || path === '/payments/fail') return <PaymentReturnPage key={path} params={params} success={path.endsWith('/success')} />
+  const complete = path.match(/^\/payments\/([\w-]+)\/complete$/)
+  if (complete) return <CompletePage id={complete[1]} />
+  const mypage = path.match(/^\/mypage\/(reservations|payments)(?:\/([\w-]+))?$/)
+  if (mypage || path === '/mypage') return <MyPage id={mypage?.[2]} payments={mypage?.[1] === 'payments'} />
+  if (path === '/signup' || path === '/login') return <AuthPage signup={path === '/signup'} />
+  return <div className="container page"><Empty title="페이지를 찾을 수 없어요."><Link to="/">홈으로 돌아가기</Link></Empty></div>
+}
+
+export default function App() {
+  const { path, params } = useLocation()
+  return <Layout path={path}>{screen(path, params)}</Layout>
+}
