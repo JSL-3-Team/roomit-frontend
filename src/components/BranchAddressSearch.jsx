@@ -1,0 +1,81 @@
+import { useEffect, useId, useRef, useState } from 'react'
+import { loadKakaoPostcode, selectedPostcodeAddress } from '../api/kakaoPostcode'
+import { Notice } from './ui'
+
+export default function BranchAddressSearch({ address, addressDetail, onSelect, onDetailChange }) {
+  const inputId = useId()
+  const searchId = useId()
+  const trigger = useRef(null)
+  const detailInput = useRef(null)
+  const frame = useRef(null)
+  const [open, setOpen] = useState(false)
+  const [details, setDetails] = useState(null)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    if (!open) return
+    let active = true
+    const element = frame.current
+    loadKakaoPostcode().then((Postcode) => {
+      if (!active || !element) return
+      new Postcode({
+        width: '100%',
+        height: '100%',
+        oncomplete(data) {
+          if (!active) return
+          const selected = selectedPostcodeAddress(data)
+          if (selected.address) {
+            setDetails(selected)
+            onSelect(selected.address)
+          } else {
+            setError('선택한 주소를 확인할 수 없어요. 다시 선택해 주세요.')
+          }
+          setOpen(false)
+          const focusTarget = selected.address ? detailInput : trigger
+          window.requestAnimationFrame(() => focusTarget.current?.focus())
+        },
+      }).embed(element)
+    }).catch((failure) => {
+      if (!active) return
+      setError(failure.message)
+      setOpen(false)
+    })
+    return () => {
+      active = false
+      element?.replaceChildren()
+    }
+  }, [open, onSelect])
+
+  const selected = details?.address === address ? details : null
+  const addressLabel = selected?.roadAddress === address ? '도로명주소'
+    : selected?.jibunAddress === address ? '지번주소' : '지점 주소'
+  const fields = selected ? [
+    ['우편번호', details.zonecode],
+    ['도로명주소', details.roadAddress === address ? '' : details.roadAddress],
+    ['지번주소', details.jibunAddress === address ? '' : details.jibunAddress],
+    ['건물명', details.buildingName],
+  ].filter(([, value]) => value) : []
+
+  return <div className="branch-address-search">
+    <label htmlFor={inputId}>{addressLabel}</label>
+    <div className="address-search-controls">
+      <input id={inputId} value={address} readOnly placeholder="주소 찾기에서 선택해 주세요" />
+      <button ref={trigger} className="button secondary" type="button" aria-expanded={open} aria-controls={open ? searchId : undefined}
+        onClick={() => {
+          setError('')
+          setOpen(!open)
+        }}>
+        {open ? '닫기' : '주소 찾기'}
+      </button>
+    </div>
+    {error && <Notice error>{error}</Notice>}
+    {open && <div id={searchId} ref={frame} className="address-picker" aria-label="카카오 주소 찾기" />}
+    {fields.length > 0 && <dl className="address-details">{fields.map(([name, value]) => <div key={name}>
+      <dt>{name}</dt><dd>{value}</dd>
+    </div>)}</dl>}
+    <label className="branch-address-detail">상세주소 (선택)
+      <input ref={detailInput} name="addressDetail" value={addressDetail} onChange={(event) => onDetailChange(event.target.value)}
+        maxLength={100} autoComplete="address-line2" placeholder="예: 3층 301호" />
+    </label>
+  </div>
+}
