@@ -1,7 +1,9 @@
-export async function api(path, { body, method = body === undefined ? 'GET' : 'POST', signal } = {}) {
+export async function api(path, { body, method = body === undefined ? 'GET' : 'POST', signal, accessToken } = {}) {
+  const headers = new Headers()
+  if (body !== undefined) headers.set('Content-Type', 'application/json')
+  if (accessToken) headers.set('Authorization', `Bearer ${accessToken}`)
   const response = await fetch('/api' + path, {
-    method, signal,
-    headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+    method, signal, headers,
     body: body === undefined ? undefined : JSON.stringify(body),
   })
   const payload = await response.json().catch(() => null)
@@ -15,6 +17,7 @@ export async function api(path, { body, method = body === undefined ? 'GET' : 'P
 
 export const listBranches = (signal) => api('/branches', { signal })
 export const getBranch = (id, signal) => api('/branches/' + encodeURIComponent(id), { signal })
+export const createBranch = (body, accessToken) => api('/branches', { body, accessToken })
 export const createReservation = (body) => api('/reservations', { body })
 export const preparePayment = (body) => api('/payments/prepare', { body })
 export const confirmPayment = (body) => api('/payments/confirm', { body })
@@ -22,3 +25,5 @@ export const failPayment = (body) => api('/payments/fail', { body })
 export const sendEmailCode = (email) => api('/member/email/send', { body: { email } })
 export const verifyEmailCode = (email, code) => api('/member/email/verify', { body: { email, code } })
 export const signUp = (body) => api('/member/signup', { body })
+export const login = (body) => api('/member/login', { body })
+export const getCurrentMember = (accessToken, signal) => api('/member/me', { accessToken, signal })

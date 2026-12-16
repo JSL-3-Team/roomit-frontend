@@ -30,7 +30,7 @@ npm run build
 | 예약 상세 | `/mypage/reservations/:id` | 예약 정보와 관련 결제 링크 |
 | 결제 상세 | `/mypage/payments/:id` | 주문번호, 금액, 데모 결제 취소 |
 
-`/mypage/payments`에서 결제 목록을 볼 수 있다. 토스페이 인증 후에는 `/payments/success` 또는 `/payments/fail`을 거친다. `/signup`에는 이메일 인증과 회원가입 폼이 있다.
+`/mypage/payments`에서 결제 목록을 볼 수 있다. 토스페이 인증 후에는 `/payments/success` 또는 `/payments/fail`을 거친다. `/signup`에는 이메일 인증과 회원가입 폼이 있고, API 모드의 `/login`에서는 이메일과 비밀번호로 로그인할 수 있다.
 
 ## 폴더 구조
 
@@ -48,7 +48,7 @@ roomit-frontend/
 │   │   ├── BranchPage.jsx      지점 상세, 사진 갤러리, 예약 폼 배치
 │   │   ├── PaymentPages.jsx    결제, 토스페이 복귀, 완료
 │   │   ├── MyPage.jsx          예약·결제 목록과 상세, 데모 취소
-│   │   └── AuthPage.jsx        이메일 인증과 회원가입, 로그인 상태 안내
+│   │   └── AuthPage.jsx        이메일 인증, 회원가입, 로그인
 │   ├── components/
 │   │   ├── Layout.jsx          헤더, 메뉴, 푸터
 │   │   ├── SearchHero.jsx      홈과 검색 화면에서 공유하는 검색창
@@ -85,10 +85,12 @@ roomit-frontend/
 
 1. Spring 서버를 `localhost:8080`에서 실행한다.
 2. `.env.example`을 복사해 `.env.local`을 만들고 `VITE_ROOMIT_MODE=api`를 넣는다.
-3. 지점 조회와 회원가입을 테스트한다. 예약·결제도 검증하려면 사용할 테스트 지점·공간 ID와 API 개별 연동용 토스페이먼츠 테스트 클라이언트 키(`test_ck_…`)를 넣고 Vite를 재시작한다.
+3. 지점 조회, 회원가입, 로그인을 테스트한다. 예약·결제도 검증하려면 사용할 테스트 지점·공간 ID와 API 개별 연동용 토스페이먼츠 테스트 클라이언트 키(`test_ck_…`)를 넣고 Vite를 재시작한다.
 
-API 모드는 지점 목록·상세 조회, 회원가입용 이메일 발송·확인, 회원가입, 예약 생성, 결제 준비·승인·실패 기록에 현재 컨트롤러 계약을 사용한다. Spring 예약 컨트롤러는 개발용 회원 ID 1을 사용하고, 개별 공간 조회 대신 설정한 테스트 공간 ID를 전달한다. 결제 금액은 서버가 돌려준 값을 표시한다.
+API 모드는 지점 목록·상세 조회, 회원가입용 이메일 발송·확인, 회원가입, 로그인, 예약 생성, 결제 준비·승인·실패 기록에 현재 컨트롤러 계약을 사용한다. Spring 예약 컨트롤러는 개발용 회원 ID 1을 사용하고, 개별 공간 조회 대신 설정한 테스트 공간 ID를 전달한다. 결제 금액은 서버가 돌려준 값을 표시한다.
 
-현재 Spring 결제 승인은 결제 상태를 갱신한다. 예약 확정을 확인할 응답은 아직 없으므로 API 모드 완료 화면에는 결제 승인까지만 표시한다. 마이페이지는 현재 탭에서 진행한 예약과 결제 기록을 보여준다. 서버가 로그인·권한, 공간·슬롯 조회, 예약·결제 내역 및 취소, 관리자 API를 제공하면 해당 화면에 연결할 수 있다. 지도는 기본적으로 좌표 기반 미리보기를 표시한다. API 모드에 Google Maps JavaScript API와 Places API (New)가 활성화된 브라우저 키를 `VITE_GOOGLE_MAPS_KEY`로 설정하면 실제 지도와 외부 시설 검색을 사용한다. 지도를 이동하거나 확대·축소하면 보이는 영역을 기준으로 결과가 갱신된다. `VITE_GOOGLE_MAPS_ID`는 선택값이다.
+관리자(`ADMIN`)로 로그인하면 상단 메뉴에 지점 등록이 표시된다. `/branches/new`에서 지점 이름, 주소, 위도, 경도를 입력해 등록할 수 있다. 지점 등록과 운영시간 변경은 Spring에서 현재 활성 상태인 관리자 계정만 허용한다.
+
+현재 Spring 결제 승인은 결제 상태를 갱신한다. 예약 확정을 확인할 응답은 아직 없으므로 API 모드 완료 화면에는 결제 승인까지만 표시한다. 마이페이지는 현재 탭에서 진행한 예약과 결제 기록을 보여준다. 서버가 공간·슬롯 조회, 예약·결제 내역 및 취소 API를 제공하면 해당 화면에 연결할 수 있다. 지도는 기본적으로 좌표 기반 미리보기를 표시한다. API 모드에 Google Maps JavaScript API와 Places API (New)가 활성화된 브라우저 키를 `VITE_GOOGLE_MAPS_KEY`로 설정하면 실제 지도와 외부 시설 검색을 사용한다. 지도를 이동하거나 확대·축소하면 보이는 영역을 기준으로 결과가 갱신된다. `VITE_GOOGLE_MAPS_ID`는 선택값이다.
 
 토스페이 자체창은 SDK의 Redirect 방식으로 연결했다. [토스페이먼츠 자체창 연동 가이드](https://docs.tosspayments.com/guides/v2/payment-window/integration-direct)

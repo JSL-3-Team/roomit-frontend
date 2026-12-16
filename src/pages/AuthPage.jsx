@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { sendEmailCode, signUp, verifyEmailCode } from '../api/roomit'
+import { login, sendEmailCode, signUp, verifyEmailCode } from '../api/roomit'
 import { Link, Notice } from '../components/ui'
+import { navigate } from '../lib/navigation'
 import { demoMode } from '../lib/sessionData'
 
 function Signup() {
@@ -63,14 +64,54 @@ function Signup() {
   </form>
 }
 
-export default function AuthPage({ signup }) {
+function Login({ onLogin }) {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  async function submit(event) {
+    event.preventDefault()
+    if (busy) return
+    const { email, password } = Object.fromEntries(new FormData(event.currentTarget))
+    setBusy(true)
+    setError('')
+    try {
+      const result = await login({ email: email.trim(), password })
+      onLogin(result)
+      navigate('/', { replace: true })
+    } catch (error) {
+      setError(error instanceof TypeError ? '서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.' : error.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return <>
+    <form onSubmit={submit}>
+      <label>이메일<input name="email" type="email" required maxLength={100} autoComplete="username" readOnly={busy} /></label>
+      <label>비밀번호<input name="password" type="password" required maxLength={72} autoComplete="current-password" readOnly={busy} /></label>
+      {error && <Notice error>{error}</Notice>}
+      <button type="submit" className="button full" disabled={busy}>{busy ? '로그인 중…' : '로그인'}</button>
+    </form>
+    <div className="action-row"><Link to="/signup" className="button secondary full">회원가입</Link></div>
+  </>
+}
+
+export default function AuthPage({ signup, memberName, onLogin }) {
+  let content = <Login onLogin={onLogin} />
+  if (signup) content = <Signup />
+  else if (demoMode) content = <>
+    <Notice>데모에서는 로그인 없이 공간 예약과 결제를 체험할 수 있어요.</Notice>
+    <div className="action-row"><Link to="/search/list" className="button">데모 둘러보기</Link></div>
+  </>
+  else if (memberName) content = <>
+    <Notice>{memberName}님으로 로그인되어 있어요.</Notice>
+    <div className="action-row"><Link to="/" className="button">홈으로</Link></div>
+  </>
+
   return <div className="container page">
     <section className="panel auth">
       <h1>{signup ? '회원가입' : '로그인'}</h1>
-      {signup ? <Signup /> : <>
-        <Notice>{demoMode ? '데모에서는 로그인 없이 공간 예약과 결제를 체험할 수 있어요.' : '현재 백엔드에 로그인 API가 준비되어 있지 않아요.'}</Notice>
-        <div className="action-row"><Link to={demoMode ? '/search/list' : '/signup'} className="button">{demoMode ? '데모 둘러보기' : '회원가입'}</Link></div>
-      </>}
+      {content}
     </section>
   </div>
 }

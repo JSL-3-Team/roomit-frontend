@@ -1,7 +1,7 @@
 import { demoMode } from '../lib/sessionData'
 import { Icon, Link } from './ui'
 
-export default function Layout({ path, children }) {
+export default function Layout({ path, signedIn, canRegisterBranch, onLogout, children }) {
   const active = path.startsWith('/mypage') ? '/mypage/reservations'
     : path === '/search/map' ? path
       : path.startsWith('/branches') || path.startsWith('/payments') ? '/search/list' : path
@@ -16,8 +16,11 @@ export default function Layout({ path, children }) {
         <div className="header-actions">
           {demoMode && <span className="badge demo-label">데모</span>}
           <Link to="/search/map" className="icon-button header-search" aria-label="스터디룸 검색"><Icon name="search" /></Link>
-          <Link to="/login" className="button small secondary">로그인</Link>
-          <Link to="/signup" className="button small signup-link">회원가입</Link>
+          {canRegisterBranch && <Link to="/branches/new" className="button small" aria-current={path === '/branches/new' ? 'page' : undefined}>지점 등록</Link>}
+          {signedIn ? <button type="button" className="button small secondary" onClick={onLogout}>로그아웃</button> : <>
+            <Link to="/login" className="button small secondary">로그인</Link>
+            <Link to="/signup" className="button small signup-link">회원가입</Link>
+          </>}
         </div>
       </div>
     </header>

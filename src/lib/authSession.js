@@ -1,0 +1,71 @@
+import { useEffect, useState } from 'react'
+import { getCurrentMember } from '../api/roomit'
+import { demoMode } from './sessionData'
+
+const storageKey = 'roomit-auth-v1'
+
+function readSession() {
+  if (demoMode) return null
+  try {
+    const session = JSON.parse(sessionStorage.getItem(storageKey))
+    if (session?.accessToken && session.name && session.expiresAt > Date.now()) return session
+  } catch {
+    return null
+  }
+  return null
+}
+
+export function useAuthSession() {
+  const [session, setSession] = useState(readSession)
+  const [profile, setProfile] = useState(null)
+
+  useEffect(() => {
+    if (!session) {
+      if (!demoMode) sessionStorage.removeItem(storageKey)
+      return
+    }
+
+    const controller = new AbortController()
+    const endSession = () => setSession((current) => current === session ? null : current)
+    const timeout = window.setTimeout(endSession, session.expiresAt - Date.now())
+    getCurrentMember(session.accessToken, controller.signal)
+      .then((member) => {
+        if (!controller.signal.aborted) setProfile({ session, role: member?.role })
+      })
+      .catch((error) => {
+        if (controller.signal.aborted) return
+        if (error.status === 401 || error.status === 403) endSession()
+        else setProfile({ session, unavailable: true })
+      })
+    return () => {
+      window.clearTimeout(timeout)
+      controller.abort()
+    }
+  }, [session])
+
+  function login(result) {
+    const { accessToken, expiresIn, name } = result ?? {}
+    if (!accessToken || !name || !Number.isFinite(expiresIn) || expiresIn <= 0) {
+      throw new Error('로그인 응답을 확인할 수 없어요. 다시 시도해 주세요.')
+    }
+    const next = { accessToken, name, expiresAt: Date.now() + expiresIn * 1000 }
+    sessionStorage.setItem(storageKey, JSON.stringify(next))
+    setSession(next)
+  }
+
+  function logout() {
+    sessionStorage.removeItem(storageKey)
+    setSession(null)
+  }
+
+  const currentProfile = session && profile?.session === session ? profile : null
+  return {
+    memberName: session?.name,
+    accessToken: session?.accessToken,
+    canRegisterBranch: currentProfile?.role === 'ADMIN',
+    checkingRole: Boolean(session && !currentProfile),
+    roleUnavailable: Boolean(currentProfile?.unavailable),
+    login,
+    logout,
+  }
+}
