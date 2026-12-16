@@ -38,10 +38,6 @@ export function loadKakaoMaps() {
   return loading
 }
 
-export function kakaoMapUrl(branch) {
-  return `https://map.kakao.com/link/map/${encodeURIComponent(branch.name)},${branch.latitude},${branch.longitude}`
-}
-
 export async function searchExternalPlaces(text, area) {
   const maps = await loadKakaoMaps()
   const places = new maps.services.Places()

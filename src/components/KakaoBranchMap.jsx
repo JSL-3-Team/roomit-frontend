@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { loadKakaoMaps } from '../api/kakaoMaps'
-import BranchMap from './BranchMap'
-import { Icon, Link, Notice } from './ui'
+import { Icon, Link } from './ui'
 
 const centers = {
   '강남구': { lat: 37.5008, lng: 127.0366 },
@@ -83,15 +82,16 @@ export default function KakaoBranchMap({ branches, query, onBounds, region }) {
     })
   }, [branches, instance])
 
-  if (error) return <div><Notice error>카카오맵을 불러오지 못했어요.</Notice><BranchMap branches={branches} query={query} /></div>
   return <section className="map-panel kakao-map" aria-label="카카오맵">
-    <div className="kakao-canvas" ref={canvas} />
+    {error ? <p className="map-empty" role="alert">카카오맵을 불러오지 못했어요. JavaScript 키와 등록된 도메인을 확인해 주세요.</p>
+      : <div className="kakao-canvas" ref={canvas} />}
+    {!error && !instance && <p className="map-empty" role="status">카카오맵을 불러오는 중이에요.</p>}
     {selected && <div className="map-result">
       {selected.image && <img src={selected.image} alt="" />}
       <div>{selected.mapsUrl ? <a href={selected.mapsUrl} target="_blank" rel="noreferrer"><strong>{selected.name}</strong><Icon name="arrow" size={17} /></a>
         : <Link to={'/branches/' + selected.id + query}><strong>{selected.name}</strong><Icon name="arrow" size={17} /></Link>}
         <small>{selected.address}</small></div>
     </div>}
-    <div className="map-legend"><span>● 등록 지점</span><span>● 외부 시설</span></div>
+    {instance && <div className="map-legend"><span>● 등록 지점</span><span>● 외부 시설</span></div>}
   </section>
 }

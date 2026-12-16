@@ -53,7 +53,6 @@ roomit-frontend/
 │   │   ├── Layout.jsx          헤더, 메뉴, 푸터
 │   │   ├── SearchHero.jsx      홈과 검색 화면에서 공유하는 검색창
 │   │   ├── BranchCard.jsx      지점 사진과 기본 정보
-│   │   ├── BranchMap.jsx       좌표 기반 지도 미리보기와 지점 이동
 │   │   ├── KakaoBranchMap.jsx  카카오맵과 선택한 시설 표시
 │   │   ├── BookingPanel.jsx    시작·종료 시각과 1시간 단위 범위 선택, 예약 요청
 │   │   ├── ReservationSummary.jsx  결제와 내역 화면에서 공유하는 예약 요약
@@ -93,12 +92,12 @@ API 모드는 지점 목록·상세 조회, 회원가입용 이메일 발송·�
 
 현재 Spring 결제 승인은 결제 상태를 갱신한다. 예약 확정을 확인할 응답은 아직 없으므로 API 모드 완료 화면에는 결제 승인까지만 표시한다. 마이페이지는 현재 탭에서 진행한 예약과 결제 기록을 보여준다. 서버가 공간·슬롯 조회, 예약·결제 내역 및 취소 API를 제공하면 해당 화면에 연결할 수 있다.
 
-API 모드에서 카카오맵과 외부 시설 검색을 사용하려면 아래와 같이 설정한다.
+카카오맵과 외부 시설 검색을 사용하려면 아래와 같이 설정한다.
 
 1. 카카오디벨로퍼스에서 앱을 생성하고 앱 관리의 **카카오맵 → 사용 설정**에서 상태를 **ON**으로 설정한다. [카카오맵 사용 방법](https://developers.kakao.com/docs/ko/kakaomap/common)
 2. **앱 → 플랫폼 키 → JavaScript 키**의 **JavaScript SDK 도메인**에 실제 접속 주소를 등록한다. 로컬 개발은 기본적으로 `http://localhost:5173`을 사용한다. 배포 시 배포 주소도 등록한다. [카카오 지도 Web API 가이드](https://apis.map.kakao.com/web/guide/)
 3. `.env.local`에 `VITE_KAKAO_MAPS_KEY=발급받은_JavaScript_키`를 설정한 후 Vite 개발 서버를 재시작한다.
 
-지도를 이동하거나 확대·축소하면 현재 보이는 영역을 기준으로 검색 결과가 갱신된다. 키 없이 실행하면 좌표 기반 지도 미리보기가 표시된다.
+지도를 이동하거나 확대·축소하면 현재 보이는 영역을 기준으로 검색 결과가 갱신된다. 지도와 카카오맵 장소 검색은 별도로 실행되며, Spring에 연결되면 실제 등록 지점이 추가로 표시된다. 데모 지점은 데모 목록 보기에서 확인할 수 있다.
 
 토스페이 자체창은 SDK의 Redirect 방식으로 연결했다. [토스페이먼츠 자체창 연동 가이드](https://docs.tosspayments.com/guides/v2/payment-window/integration-direct)
