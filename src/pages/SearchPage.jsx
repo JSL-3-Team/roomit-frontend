@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react'
-import { hasGoogleMaps } from '../api/googleMaps'
-import GoogleBranchMap from '../components/GoogleBranchMap'
+import { hasKakaoMaps } from '../api/kakaoMaps'
+import KakaoBranchMap from '../components/KakaoBranchMap'
 import useExternalPlaces, { mergePlaces } from '../data/useExternalPlaces'
 import BranchCard from '../components/BranchCard'
 import BranchMap from '../components/BranchMap'
@@ -24,10 +24,13 @@ export default function SearchPage({ mode, params }) {
   const people = Number(params.get('people')) || 1
   const bookable = params.get('bookable') === '1'
   const order = params.get('sort') ?? ''
-  const realMap = !demoMode && hasGoogleMaps
-  const [bounds, setBounds] = useState(undefined)
-  const onBounds = useCallback((area) => setBounds((previous) => JSON.stringify(previous) === JSON.stringify(area) ? previous : area), [])
-  const area = mode === 'map' ? bounds : undefined
+  const realMap = !demoMode && hasKakaoMaps
+  const [viewport, setViewport] = useState(null)
+  const onBounds = useCallback((area) => {
+    setViewport((previous) => previous?.region === region && JSON.stringify(previous.area) === JSON.stringify(area)
+      ? previous : { region, area })
+  }, [region])
+  const area = mode === 'map' && viewport?.region === region ? viewport.area : undefined
   const searchText = [region || (area ? '' : '서울'), query, '스터디룸'].filter(Boolean).join(' ')
   const external = useExternalPlaces(realMap && !bookable && (mode === 'list' || Boolean(area)), searchText, area)
   const registered = branches.filter((branch) =>
@@ -88,7 +91,7 @@ export default function SearchPage({ mode, params }) {
               {pageCount > 1 && <nav className="pagination" aria-label="검색 결과 페이지">{Array.from({ length: pageCount }, (_, index) =>
                 <Link key={index} to={searchPath(mode, params, { page: index + 1 })} aria-current={page === index + 1 ? 'page' : undefined}>{index + 1}</Link>)}</nav>}
             </div>
-            {mode === 'map' && (realMap ? <GoogleBranchMap branches={filtered} query={detailQuery} onBounds={onBounds} region={region} />
+            {mode === 'map' && (realMap ? <KakaoBranchMap key={region} branches={filtered} query={detailQuery} onBounds={onBounds} region={region} />
               : <BranchMap branches={filtered} query={detailQuery} />)}
           </div>}
       </div>

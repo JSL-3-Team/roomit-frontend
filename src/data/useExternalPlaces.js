@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { searchExternalPlaces } from '../api/googleMaps'
+import { searchExternalPlaces } from '../api/kakaoMaps'
 
 export default function useExternalPlaces(enabled, text, bounds) {
   const [state, setState] = useState(null)
@@ -12,7 +12,7 @@ export default function useExternalPlaces(enabled, text, bounds) {
       searchExternalPlaces(text, bounds).then((places) => {
         if (active) setState({ key, places })
       }).catch(() => {
-        if (active) setState({ key, places: [], error: 'Google 외부 시설을 불러오지 못했어요.' })
+        if (active) setState({ key, places: [], error: '카카오맵 외부 시설을 불러오지 못했어요.' })
       })
     }, 400)
     return () => {

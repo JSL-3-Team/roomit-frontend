@@ -275,6 +275,7 @@ em { font-style: normal; color: var(--blue-dark); }
 }
 
 .photo-placeholder { display: grid; place-items: center; height: 103px; background: #e8eef6; color: #637490; border-radius: 9px; }
-.google-canvas { position: absolute; inset: 0; }
-.google-map .map-legend { bottom: 25px; left: 10px; pointer-events: none; }
-.google-map .map-result { top: 12px; }
+.kakao-canvas { position: absolute; inset: 0; z-index: 0; }
+.kakao-canvas .map-pin { position: static; transform: none; }
+.kakao-map .map-legend { bottom: 29px; left: 10px; pointer-events: none; }
+.kakao-map .map-result { top: 12px; }

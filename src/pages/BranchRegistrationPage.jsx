@@ -18,7 +18,6 @@ function RegistrationForm({ accessToken }) {
       latitude: Number(fields.get('latitude')),
       longitude: Number(fields.get('longitude')),
       phoneNumber: fields.get('phoneNumber').trim() || null,
-      googlePlaceId: fields.get('googlePlaceId').trim() || null,
       reservationUrl: fields.get('reservationUrl').trim() || null,
     }
     setError('')
@@ -47,7 +46,6 @@ function RegistrationForm({ accessToken }) {
       <label>위도<input name="latitude" type="number" required min={-90} max={90} step="any" /></label>
       <label>경도<input name="longitude" type="number" required min={-180} max={180} step="any" /></label>
       <label>전화번호 (선택)<input name="phoneNumber" type="tel" maxLength={20} /></label>
-      <label>Google 장소 ID (선택)<input name="googlePlaceId" maxLength={300} /></label>
       <label>예약 링크 (선택)<input name="reservationUrl" type="url" maxLength={500} /></label>
       {error && <Notice error>{error}</Notice>}
       <button type="submit" className="button full">{busy ? '등록 중…' : '지점 등록'}</button>

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { kakaoMapUrl } from '../api/kakaoMaps'
 import { demoMode } from '../lib/sessionData'
 import { Icon, Link } from './ui'
 
@@ -30,7 +31,7 @@ export default function BranchMap({ branches, query }) {
     {selected ? <div className="map-result">
       {selected.image && <img src={selected.image} alt="" />}<div>
       {selected.mapsUrl ? <strong>{selected.name}</strong> : <Link to={'/branches/' + selected.id + query}><strong>{selected.name}</strong><Icon name="arrow" size={17} /></Link>}
-        <a href={'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(selected.latitude + ',' + selected.longitude)} target="_blank" rel="noreferrer">Google 지도에서 위치 보기 ↗</a></div>
+        <a href={selected.mapsUrl || kakaoMapUrl(selected)} target="_blank" rel="noreferrer">카카오맵에서 위치 보기 ↗</a></div>
     </div> : <p className="map-empty">이 결과에는 표시할 위치가 없어요.</p>}
     <div className="map-controls">
       <button type="button" aria-label="확대" disabled={zoom >= 1.75} onClick={() => setZoom((value) => value + 0.25)}>+</button>
