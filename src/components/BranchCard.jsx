@@ -2,13 +2,13 @@ import { won } from '../lib/format'
 import { Icon, Link } from './ui'
 
 export default function BranchCard({ branch, horizontal = false, query = '' }) {
-  const { rooms, image, name, address, rating, walk, external } = branch
+  const { rooms = [], image, name, address, rating, walk, external } = branch
   const price = rooms.length ? Math.min(...rooms.map((room) => room.price)) : null
   const capacity = rooms.length ? Math.max(...rooms.map((room) => room.capacity)) : null
   const className = 'branch-card' + (horizontal ? ' horizontal' : '')
   const content = <>
     <div className="branch-photo">
-      {image ? <img src={image} alt={name + ' 공간 예시'} loading="lazy" /> : <div className="photo-placeholder"><Icon name="pin" size={27} /></div>}
+      {image ? <img src={image} alt={name + ' 공간 사진'} loading="lazy" /> : <div className="photo-placeholder"><Icon name="pin" size={27} /></div>}
       {!horizontal && rating && <span className="rating"><span>★</span> {rating.toFixed(1)}</span>}
     </div>
     <div className="branch-info">

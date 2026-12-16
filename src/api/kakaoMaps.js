@@ -39,6 +39,15 @@ export function loadKakaoMaps() {
   return loading
 }
 
+export function findAddressCenter(maps, address) {
+  return new Promise((resolve) => {
+    new maps.services.Geocoder().addressSearch(address, (results, status) => {
+      const match = status === maps.services.Status.OK ? results[0] : undefined
+      resolve(match ? new maps.LatLng(Number(match.y), Number(match.x)) : null)
+    })
+  })
+}
+
 export async function searchExternalPlaces(query, region, area) {
   const maps = await loadKakaoMaps()
   const options = { size: 10 }
@@ -51,7 +60,7 @@ export async function searchExternalPlaces(query, region, area) {
 
   const keywords = query ? [query] : rentalKeywords
   const responses = await Promise.allSettled(keywords.map((keyword) => {
-    const text = area ? keyword : `${region || '서울'} ${keyword}`
+    const text = region ? `${region} ${keyword}` : keyword
     return searchByKeyword(maps.services, text, options)
   }))
   const groups = responses.filter((response) => response.status === 'fulfilled').map((response) => response.value)

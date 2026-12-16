@@ -1,4 +1,3 @@
-import { demoMode } from '../lib/sessionData'
 import { Icon, Link } from './ui'
 
 export default function Layout({ path, signedIn, canRegisterBranch, onLogout, children }) {
@@ -14,9 +13,8 @@ export default function Layout({ path, signedIn, canRegisterBranch, onLogout, ch
             <Link key={to} to={to} aria-current={active === to ? 'page' : undefined}>{label}</Link>)}
         </nav>
         <div className="header-actions">
-          {demoMode && <span className="badge demo-label">데모</span>}
           <Link to="/search/map" className="icon-button header-search" aria-label="대여 공간 검색"><Icon name="search" /></Link>
-          {canRegisterBranch && <Link to="/branches/new" className="button small" aria-current={path === '/branches/new' ? 'page' : undefined}>지점 등록</Link>}
+          {canRegisterBranch && <Link to="/admin/branches" className="button small" aria-current={path === '/admin/branches' ? 'page' : undefined}>지점 관리</Link>}
           {signedIn ? <button type="button" className="button small secondary" onClick={onLogout}>로그아웃</button> : <>
             <Link to="/login" className="button small secondary">로그인</Link>
             <Link to="/signup" className="button small signup-link">회원가입</Link>

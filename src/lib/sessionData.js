@@ -1,8 +1,7 @@
 import { useSyncExternalStore } from 'react'
 
-export const demoMode = import.meta.env.VITE_ROOMIT_MODE !== 'api'
-const storage = demoMode ? window.localStorage : window.sessionStorage
-const storageKey = demoMode ? 'roomit-demo-reservations-v1' : 'roomit-api-reservations-v1'
+const storage = window.sessionStorage
+const storageKey = 'roomit-api-reservations-v1'
 const updated = 'roomit:reservations'
 
 function subscribe(listener) {
@@ -18,16 +17,19 @@ function snapshot() {
   return storage.getItem(storageKey) ?? '{}'
 }
 
-export function useReservations() {
+export function useReservations(memberId) {
   const raw = useSyncExternalStore(subscribe, snapshot)
-  return JSON.parse(raw)
+  const reservations = JSON.parse(raw)
+  if (memberId == null) return {}
+  return Object.fromEntries(Object.entries(reservations).filter(([, reservation]) =>
+    String(reservation.memberId) === String(memberId)))
 }
 
 export function findReservation(id) {
   return JSON.parse(snapshot())[id]
 }
 
-// 데모 내역은 브라우저에, 실제 결제 복귀에 필요한 정보는 현재 탭에 보관한다.
+// 토스 결제 화면에서 돌아올 때 주문을 찾을 수 있도록 서버 응답을 현재 탭에 보관한다.
 export function saveReservation(reservation) {
   const records = JSON.parse(snapshot())
   records[reservation.id] = reservation

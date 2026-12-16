@@ -1,15 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
-import { loadKakaoMaps } from '../api/kakaoMaps'
+import { findAddressCenter, loadKakaoMaps } from '../api/kakaoMaps'
+import { provinces } from '../data/regions'
 import { Icon, Link } from './ui'
 
-const centers = {
-  '강남구': { lat: 37.5008, lng: 127.0366 },
-  '마포구': { lat: 37.5535, lng: 126.9227 },
-  '서대문구': { lat: 37.5588, lng: 126.9386 },
-}
+const nationwide = { latitude: 36.2, longitude: 127.8, level: 12 }
 
-export default function KakaoBranchMap({ branches, query, onBounds, region }) {
+export default function KakaoBranchMap({ branches, query, onBounds, onSearchHere, region, district }) {
   const canvas = useRef(null)
+  const markers = useRef(new Map())
   const [instance, setInstance] = useState(null)
   const [selectedId, setSelectedId] = useState(null)
   const [error, setError] = useState(false)
@@ -21,19 +19,22 @@ export default function KakaoBranchMap({ branches, query, onBounds, region }) {
     const element = canvas.current
     loadKakaoMaps().then((maps) => {
       if (!active || !element) return
-      const center = centers[region] ?? { lat: 37.544, lng: 126.995 }
       const map = new maps.Map(element, {
-        center: new maps.LatLng(center.lat, center.lng),
-        level: region ? 6 : 8,
+        center: new maps.LatLng(nationwide.latitude, nationwide.longitude),
+        level: nationwide.level,
       })
       map.addControl(new maps.ZoomControl(), maps.ControlPosition.RIGHT)
-      const updateBounds = () => {
+      const updateBounds = (search = false, regionQuery) => {
         const bounds = map.getBounds()
         const southwest = bounds.getSouthWest()
         const northeast = bounds.getNorthEast()
-        onBounds({ south: southwest.getLat(), west: southwest.getLng(), north: northeast.getLat(), east: northeast.getLng() })
+        onBounds({
+          south: Number(southwest.getLat().toFixed(5)), west: Number(southwest.getLng().toFixed(5)),
+          north: Number(northeast.getLat().toFixed(5)), east: Number(northeast.getLng().toFixed(5)),
+        }, search, regionQuery)
       }
-      maps.event.addListener(map, 'idle', updateBounds)
+      const reportViewport = () => updateBounds()
+      maps.event.addListener(map, 'idle', reportViewport)
       const resize = new ResizeObserver(() => {
         map.relayout()
         updateBounds()
@@ -41,13 +42,12 @@ export default function KakaoBranchMap({ branches, query, onBounds, region }) {
       resize.observe(element)
       cleanupMap = () => {
         resize.disconnect()
-        maps.event.removeListener(map, 'idle', updateBounds)
+        maps.event.removeListener(map, 'idle', reportViewport)
       }
-      updateBounds()
-      setInstance({ map, maps })
+      setInstance({ map, maps, updateBounds })
     }).catch(() => {
       if (!active) return
-      onBounds(undefined)
+      onBounds(undefined, true)
       setError(true)
     })
     return () => {
@@ -55,37 +55,82 @@ export default function KakaoBranchMap({ branches, query, onBounds, region }) {
       cleanupMap?.()
       element?.replaceChildren()
     }
-  }, [onBounds, region])
+  }, [onBounds])
 
   useEffect(() => {
     if (!instance) return
+    const { map, maps, updateBounds } = instance
+    const province = provinces[region] ?? nationwide
+    const regionQuery = [region, district].filter(Boolean).join(' ')
+    let active = true
+
+    function showRegion(center) {
+      if (!active) return
+      map.setLevel(center ? 7 : province.level)
+      map.setCenter(center ?? new maps.LatLng(province.latitude, province.longitude))
+      updateBounds(true, regionQuery)
+    }
+
+    if (district) findAddressCenter(maps, `${province.name} ${district}`).then(showRegion, () => showRegion(null))
+    else showRegion(null)
+
+    return () => { active = false }
+  }, [instance, region, district])
+
+  useEffect(() => {
+    if (!instance) return
+    const pins = markers.current
+    return () => {
+      for (const { marker } of pins.values()) marker.setMap(null)
+      pins.clear()
+    }
+  }, [instance])
+
+  useEffect(() => {
+    if (!instance) return
+    const pins = markers.current
     const { map, maps } = instance
-    const markers = branches.filter((branch) => branch.latitude != null && branch.longitude != null).map((branch) => {
+    const current = new Set()
+    for (const branch of branches) {
+      if (branch.latitude == null || branch.longitude == null) continue
+      const latitude = Number(branch.latitude)
+      const longitude = Number(branch.longitude)
+      if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) continue
+
+      current.add(branch.id)
+      const existing = pins.get(branch.id)
+      if (existing && existing.name === branch.name && existing.external === branch.external &&
+        existing.latitude === latitude && existing.longitude === longitude) continue
+
+      existing?.marker.setMap(null)
       const pin = document.createElement('button')
       pin.type = 'button'
       pin.className = branch.external ? 'map-pin external' : 'map-pin'
       pin.setAttribute('aria-label', branch.name)
       pin.title = branch.name
       pin.textContent = '●'
-      const select = () => setSelectedId(branch.id)
-      pin.addEventListener('click', select)
+      pin.onclick = () => setSelectedId(branch.id)
       const marker = new maps.CustomOverlay({
         map, content: pin, clickable: true,
-        position: new maps.LatLng(Number(branch.latitude), Number(branch.longitude)),
+        position: new maps.LatLng(latitude, longitude),
         yAnchor: 0.5,
       })
-      return { marker, pin, select }
-    })
-    return () => markers.forEach(({ marker, pin, select }) => {
-      pin.removeEventListener('click', select)
+      pins.set(branch.id, { marker, latitude, longitude, name: branch.name, external: branch.external })
+    }
+    for (const [id, { marker }] of pins) {
+      if (current.has(id)) continue
       marker.setMap(null)
-    })
+      pins.delete(id)
+    }
   }, [branches, instance])
 
   return <section className="map-panel kakao-map" aria-label="카카오맵">
     {error ? <p className="map-empty" role="alert">카카오맵을 불러오지 못했어요. JavaScript 키와 등록된 도메인을 확인해 주세요.</p>
       : <div className="kakao-canvas" ref={canvas} />}
     {!error && !instance && <p className="map-empty" role="status">카카오맵을 불러오는 중이에요.</p>}
+    {onSearchHere && <button type="button" className="button small secondary map-search-here" onClick={onSearchHere}>
+      <Icon name="search" size={16} /> 이 지역에서 다시 검색
+    </button>}
     {selected && <div className="map-result">
       {selected.image && <img src={selected.image} alt="" />}
       <div>{selected.mapsUrl ? <a href={selected.mapsUrl} target="_blank" rel="noreferrer"><strong>{selected.name}</strong><Icon name="arrow" size={17} /></a>

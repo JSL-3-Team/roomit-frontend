@@ -2,7 +2,6 @@ import BranchCard from '../components/BranchCard'
 import SearchHero from '../components/SearchHero'
 import { Empty, Link, Notice } from '../components/ui'
 import { useBranches } from '../data/useBranches'
-import { demoMode } from '../lib/sessionData'
 
 export default function HomePage() {
   const { branches, loading, error } = useBranches()
@@ -10,7 +9,7 @@ export default function HomePage() {
     <SearchHero />
     <section className="container popular">
       <div className="section-head">
-        <div><h2 className="accent-heading">{demoMode ? '인기 대여 공간' : '등록된 대여 공간'}</h2><p>지금 예약할 공간을 살펴보세요.</p></div>
+        <div><h2 className="accent-heading">등록된 대여 공간</h2><p>지금 예약할 공간을 살펴보세요.</p></div>
         <Link className="button secondary small" to="/search/list">전체 보기 ›</Link>
       </div>
       {error ? <Notice error>{error}</Notice> : loading ? <Notice>지점을 불러오는 중이에요.</Notice>

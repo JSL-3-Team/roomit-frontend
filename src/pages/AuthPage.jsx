@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { login, sendEmailCode, signUp, verifyEmailCode } from '../api/roomit'
 import { Link, Notice } from '../components/ui'
 import { navigate } from '../lib/navigation'
-import { demoMode } from '../lib/sessionData'
 
 function Signup() {
   const [email, setEmail] = useState('')
@@ -29,12 +28,12 @@ function Signup() {
     event.preventDefault()
     const fields = Object.fromEntries(new FormData(event.currentTarget))
     run(async () => {
-      if (!demoMode) await signUp({ ...fields, email, verificationToken: token })
+      await signUp({ ...fields, email, verificationToken: token })
       setComplete(true)
     })
   }
 
-  if (complete) return <><Notice>{demoMode ? '데모 회원가입 화면을 완료했어요.' : '회원가입이 완료됐어요.'}</Notice><Link to="/" className="button full">홈으로</Link></>
+  if (complete) return <><Notice>회원가입이 완료됐어요.</Notice><Link to="/" className="button full">홈으로</Link></>
   return <form onSubmit={submit}>
     <label>이메일<input type="email" name="email" value={email} readOnly={busy} required maxLength={100} autoComplete="email" onChange={(event) => {
       setEmail(event.target.value)
@@ -44,15 +43,14 @@ function Signup() {
       setStatus(null)
     }} /></label>
     <button type="button" className="button secondary full" disabled={busy || !/^\S+@\S+\.\S+$/.test(email)} onClick={() => run(async () => {
-      if (!demoMode) await sendEmailCode(email)
+      await sendEmailCode(email)
       setSent(true)
       setToken('')
-      setStatus({ text: demoMode ? '데모 인증번호는 123456이에요.' : '이메일에 도착한 인증번호를 입력해 주세요.' })
+      setStatus({ text: '이메일에 도착한 인증번호를 입력해 주세요.' })
     })}>인증번호 받기</button>
     {sent && <><label>인증번호<input inputMode="numeric" maxLength={6} value={code} onChange={(event) => { setCode(event.target.value); setToken('') }} /></label>
       <button type="button" className="button secondary full" disabled={busy || !/^\d{6}$/.test(code)} onClick={() => run(async () => {
-        if (demoMode && code !== '123456') throw new Error('인증번호를 다시 확인해 주세요.')
-        const result = demoMode ? { verificationToken: 'demo' } : await verifyEmailCode(email, code)
+        const result = await verifyEmailCode(email, code)
         setToken(result.verificationToken)
         setStatus({ text: '이메일 인증이 완료됐어요.' })
       })}>이메일 인증</button></>}
@@ -64,7 +62,7 @@ function Signup() {
   </form>
 }
 
-function Login({ onLogin }) {
+function Login({ onLogin, returnTo }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
@@ -77,7 +75,7 @@ function Login({ onLogin }) {
     try {
       const result = await login({ email: email.trim(), password })
       onLogin(result)
-      navigate('/', { replace: true })
+      navigate(returnTo, { replace: true })
     } catch (error) {
       setError(error instanceof TypeError ? '서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.' : error.message)
     } finally {
@@ -96,16 +94,13 @@ function Login({ onLogin }) {
   </>
 }
 
-export default function AuthPage({ signup, memberName, onLogin }) {
-  let content = <Login onLogin={onLogin} />
+export default function AuthPage({ signup, memberName, onLogin, returnTo }) {
+  const destination = returnTo?.startsWith('/') && !returnTo.startsWith('//') && !/[\\\s]/.test(returnTo) ? returnTo : '/'
+  let content = <Login onLogin={onLogin} returnTo={destination} />
   if (signup) content = <Signup />
-  else if (demoMode) content = <>
-    <Notice>데모에서는 로그인 없이 공간 예약과 결제를 체험할 수 있어요.</Notice>
-    <div className="action-row"><Link to="/search/list" className="button">데모 둘러보기</Link></div>
-  </>
   else if (memberName) content = <>
     <Notice>{memberName}님으로 로그인되어 있어요.</Notice>
-    <div className="action-row"><Link to="/" className="button">홈으로</Link></div>
+    <div className="action-row"><Link to={destination} className="button">{destination === '/' ? '홈으로' : '이전 화면으로'}</Link></div>
   </>
 
   return <div className="container page">

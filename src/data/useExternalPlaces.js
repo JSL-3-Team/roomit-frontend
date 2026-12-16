@@ -1,5 +1,7 @@
-import { useEffect, useState } from 'react'
+  import { useEffect, useState } from 'react'
 import { searchExternalPlaces } from '../api/kakaoMaps'
+
+const emptyPlaces = []
 
 export default function useExternalPlaces(enabled, query, region, bounds) {
   const [state, setState] = useState(null)
@@ -7,12 +9,14 @@ export default function useExternalPlaces(enabled, query, region, bounds) {
   useEffect(() => {
     if (!enabled) return
     let active = true
-    // 지도의 이동이 끝난 영역을 기준으로 검색한다.
+    // 검색 조건이 연달아 바뀌면 마지막 조건만 요청한다.
     const timer = window.setTimeout(() => {
       searchExternalPlaces(query, region, bounds).then((places) => {
         if (active) setState({ key, places })
       }).catch(() => {
-        if (active) setState({ key, places: [], error: '카카오맵 외부 시설을 불러오지 못했어요.' })
+        if (active) setState((previous) => ({
+          key, places: previous?.places ?? emptyPlaces, error: '카카오맵 외부 시설을 불러오지 못했어요.',
+        }))
       })
     }, 400)
     return () => {
@@ -20,8 +24,8 @@ export default function useExternalPlaces(enabled, query, region, bounds) {
       window.clearTimeout(timer)
     }
   }, [enabled, query, region, bounds, key])
-  if (!enabled) return { places: [] }
-  return state?.key === key ? state : { places: [], loading: true }
+  if (!enabled) return { places: emptyPlaces }
+  return state?.key === key ? state : { places: state?.places ?? emptyPlaces, loading: true }
 }
 
 function compact(value) {
