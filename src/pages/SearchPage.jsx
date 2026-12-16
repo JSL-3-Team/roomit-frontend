@@ -18,7 +18,8 @@ function searchPath(mode, params, updates) {
 
 export default function SearchPage({ mode, params }) {
   const { branches, loading, error } = useBranches()
-  const query = (params.get('q') ?? '').trim().toLowerCase()
+  const query = (params.get('q') ?? '').trim()
+  const normalizedQuery = query.toLowerCase()
   const region = params.get('region') ?? ''
   const demoList = demoMode && mode === 'list'
   const people = Number(params.get('people')) || 1
@@ -28,11 +29,10 @@ export default function SearchPage({ mode, params }) {
   const onBounds = useCallback((area) => {
     setArea((previous) => JSON.stringify(previous) === JSON.stringify(area) ? previous : area)
   }, [])
-  const searchText = [region || (area ? '' : '서울'), query, '스터디룸'].filter(Boolean).join(' ')
   const canSearchExternal = hasKakaoMaps && !bookable && (mode === 'map' ? Boolean(area) : !demoMode)
-  const external = useExternalPlaces(canSearchExternal, searchText, area)
+  const external = useExternalPlaces(canSearchExternal, query, region, area)
   const registered = (demoMode && mode === 'map' ? [] : branches).filter((branch) =>
-    (!query || [branch.name, branch.address].join(' ').toLowerCase().includes(query)) &&
+    (!normalizedQuery || [branch.name, branch.address].join(' ').toLowerCase().includes(normalizedQuery)) &&
     (!region || branch.district === region) &&
     (!demoMode || people <= 1 || branch.rooms.some((room) => room.capacity >= people)) &&
     (!bookable || branch.rooms.length > 0) &&
@@ -71,7 +71,7 @@ export default function SearchPage({ mode, params }) {
       </form>
       <div className="result-area">
         <div className="result-toolbar">
-          <strong>스터디룸 <em>{filtered.length}</em>개</strong>
+          <strong>공간 <em>{filtered.length}</em>개</strong>
           {demoList && <select aria-label="정렬 순서" value={order} onChange={(event) => navigate(searchPath(mode, params, { sort: event.target.value, page: null }), { scroll: false })}>
             <option value="">추천순</option><option value="distance">도보 거리순</option><option value="price">가격 낮은순</option>
           </select>}
@@ -85,7 +85,7 @@ export default function SearchPage({ mode, params }) {
             {error && <Notice error>등록 지점을 불러오지 못했어요. {error}</Notice>}
             {external.error && <Notice error>{external.error}</Notice>}
             {filtered.slice((page - 1) * perPage, page * perPage).map((branch) => <BranchCard key={branch.id} branch={branch} horizontal query={detailQuery} />)}
-            {(loading || external.loading) && <Notice>스터디룸을 불러오는 중이에요.</Notice>}
+            {(loading || external.loading) && <Notice>공간을 불러오는 중이에요.</Notice>}
             {!filtered.length && !loading && !external.loading && !error && !external.error && (mode === 'list' || area) &&
               <Empty title="검색 결과가 없어요.">지역이나 검색 조건을 바꿔 보세요.</Empty>}
             {pageCount > 1 && <nav className="pagination" aria-label="검색 결과 페이지">{Array.from({ length: pageCount }, (_, index) =>

@@ -15,7 +15,7 @@ export default function Layout({ path, signedIn, canRegisterBranch, onLogout, ch
         </nav>
         <div className="header-actions">
           {demoMode && <span className="badge demo-label">데모</span>}
-          <Link to="/search/map" className="icon-button header-search" aria-label="스터디룸 검색"><Icon name="search" /></Link>
+          <Link to="/search/map" className="icon-button header-search" aria-label="대여 공간 검색"><Icon name="search" /></Link>
           {canRegisterBranch && <Link to="/branches/new" className="button small" aria-current={path === '/branches/new' ? 'page' : undefined}>지점 등록</Link>}
           {signedIn ? <button type="button" className="button small secondary" onClick={onLogout}>로그아웃</button> : <>
             <Link to="/login" className="button small secondary">로그인</Link>
@@ -25,6 +25,6 @@ export default function Layout({ path, signedIn, canRegisterBranch, onLogout, ch
       </div>
     </header>
     <main id="main-content">{children}</main>
-    <footer className="footer"><div className="container"><strong>roomit.</strong><span>스터디룸 검색 · 예약 서비스</span></div></footer>
+    <footer className="footer"><div className="container"><strong>roomit.</strong><span>공간 대여 · 예약 서비스</span></div></footer>
   </>
 }

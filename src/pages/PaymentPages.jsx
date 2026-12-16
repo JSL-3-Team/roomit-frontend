@@ -17,7 +17,7 @@ function PaymentHeading({ complete = false, title }) {
 }
 
 function Missing() {
-  return <div className="container page"><Empty title="예약 정보를 찾을 수 없어요."><Link to="/search/list">스터디룸 목록 보기</Link></Empty></div>
+  return <div className="container page"><Empty title="예약 정보를 찾을 수 없어요."><Link to="/search/list">대여 공간 목록 보기</Link></Empty></div>
 }
 
 function Checkout({ item }) {

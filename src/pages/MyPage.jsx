@@ -24,7 +24,7 @@ function HistoryList({ items, payments }) {
       <button type="button" className={!past ? 'chosen' : ''} aria-pressed={!past} onClick={() => { setPast(false); setPage(1) }}>이용 예정</button>
       <button type="button" className={past ? 'chosen' : ''} aria-pressed={past} onClick={() => { setPast(true); setPage(1) }}>지난 예약</button>
     </div>}
-    {!matching.length ? <Empty title={payments ? '결제 내역이 없어요.' : '예약 내역이 없어요.'}><Link to="/search/list">스터디룸 둘러보기</Link></Empty>
+    {!matching.length ? <Empty title={payments ? '결제 내역이 없어요.' : '예약 내역이 없어요.'}><Link to="/search/list">대여 공간 둘러보기</Link></Empty>
       : <div className="history-list">{matching.slice((visiblePage - 1) * 5, visiblePage * 5).map((item) => <article key={item.id} className="history-row">
         <img src={item.image} alt="" /><div><h3>{item.branchName}</h3><p>{item.roomName} · {dateLabel(item.startAt)} · {hoursLabel(item.startAt, item.endAt)}</p></div>
         <div><Status value={payments ? item.status === 'CANCELED' ? 'CANCELED' : 'DONE' : reservationStatus(item, now)} /><strong>{won(item.amount ?? item.totalPrice)}</strong></div>

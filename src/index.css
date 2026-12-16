@@ -100,9 +100,6 @@ em { font-style: normal; color: var(--blue-dark); }
 .search-box input { border: 0; padding-inline: 1px; background: transparent; flex: 1; }
 .search-box select { border: 0; border-left: 1px solid var(--line); border-radius: 0; padding: 4px 8px; background: transparent; font-size: .87rem; }
 .search-box .button { min-height: 44px; padding-inline: 17px; }
-.quick-search { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
-.quick-search a { display: inline-flex; align-items: center; gap: 5px; border-radius: 30px; background: #fdfdff; border: 1px solid #dbe8fb; box-shadow: 0 2px 4px #214b8610; padding: 6px 11px; font-size: .84rem; font-weight: 650; }
-.quick-search a:hover { background: #e3efff; color: var(--blue-dark); }
 .popular { padding-block: 32px 53px; }
 .section-head { display: flex; align-items: center; justify-content: space-between; gap: 15px; margin-bottom: 18px; }
 .section-head p { color: var(--muted); margin: 4px 0 0 16px; font-size: .91rem; }
