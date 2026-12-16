@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react'
+import { branchCoordinates } from '../api/kakaoMaps'
 import { createBranch, updateBranch } from '../api/roomit'
 import BranchOperations from '../components/BranchOperations'
 import BranchAddressSearch from '../components/BranchAddressSearch'
@@ -20,26 +21,32 @@ function AdminOnly({ auth, returnTo, children }) {
 }
 
 function BranchForm({ auth, branch }) {
-  const [{ address, addressDetail }, setLocation] = useState({ address: branch?.address ?? '', addressDetail: branch?.addressDetail ?? '' })
+  const [{ address, addressDetail, coordinates }, setLocation] = useState({
+    address: branch?.address ?? '',
+    addressDetail: branch?.addressDetail ?? '',
+    coordinates: branchCoordinates(branch?.latitude, branch?.longitude),
+  })
   const [busy, setBusy] = useState(false)
   const [feedback, setFeedback] = useState(null)
   const [createdId, setCreatedId] = useState(null)
   const editing = Boolean(branch)
-  const selectAddress = useCallback((selected) => {
+  const selectAddress = useCallback(({ address, latitude, longitude }) => {
     setLocation((previous) => ({
-      address: selected,
-      addressDetail: previous.address && previous.address !== selected ? '' : previous.addressDetail,
+      address,
+      addressDetail: previous.address && previous.address !== address ? '' : previous.addressDetail,
+      coordinates: { latitude, longitude },
     }))
   }, [])
 
   async function submit(event) {
     event.preventDefault()
-    if (busy || !address) return
+    if (busy || !address || !coordinates) return
     const fields = new FormData(event.currentTarget)
     const body = {
       name: fields.get('name').trim(),
       address,
       addressDetail: addressDetail.trim() || null,
+      ...coordinates,
       phoneNumber: fields.get('phoneNumber').trim() || null,
       reservationUrl: fields.get('reservationUrl').trim() || null,
     }
@@ -57,13 +64,18 @@ function BranchForm({ auth, branch }) {
         navigate('/branches/' + saved.id + '/edit', { replace: true })
         return
       }
-      setLocation((previous) => ({ address: saved.address, addressDetail: detailConfirmed ? savedDetail ?? '' : previous.addressDetail }))
+      setLocation((previous) => ({
+        address: saved.address,
+        addressDetail: detailConfirmed ? savedDetail ?? '' : previous.addressDetail,
+        coordinates: branchCoordinates(saved.latitude, saved.longitude) ?? (saved.address === previous.address ? previous.coordinates : null),
+      }))
       if (!editing) setCreatedId(saved.id)
       setFeedback(detailConfirmed ? { text: '지점 정보를 저장했어요.' }
         : { text: '지점 정보는 저장됐지만, 상세주소 저장 여부는 서버 응답에서 확인할 수 없어요.', error: true })
     } catch (error) {
       const text = error.status === 401 ? '로그인이 만료됐어요. 다시 로그인해 주세요.'
         : error.status === 403 ? '지점 관리 권한이 없어요.'
+          : error.status === 405 && editing ? '연결된 서버에서 지점 수정 기능을 사용할 수 없어요.'
           : error instanceof TypeError ? '서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.' : error.message
       setFeedback({ text, error: true })
     } finally {
@@ -81,13 +93,14 @@ function BranchForm({ auth, branch }) {
       <label>지점 이름<input name="name" required maxLength={100} defaultValue={branch?.name} /></label>
       <BranchAddressSearch address={address} addressDetail={addressDetail} onSelect={selectAddress}
         onDetailChange={(value) => setLocation((previous) => ({ ...previous, addressDetail: value }))} />
+      {address && !coordinates && <Notice>이 주소의 위치를 확인하려면 주소 찾기에서 다시 선택해 주세요.</Notice>}
       <label>전화번호 (선택)<input name="phoneNumber" type="tel" maxLength={20} defaultValue={branch?.phoneNumber ?? ''} /></label>
       <label>예약 링크 (선택)<input name="reservationUrl" type="url" maxLength={500} defaultValue={branch?.reservationUrl ?? ''} /></label>
       {editing && <label>운영 상태<select name="status" defaultValue={branch.status}>
         {Object.entries(branchStatuses).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
       </select></label>}
       {feedback && <Notice error={feedback.error}>{feedback.text}</Notice>}
-      <button type="submit" className="button full" disabled={!address}>{busy ? '저장 중…' : editing ? '변경 사항 저장' : '지점 등록'}</button>
+      <button type="submit" className="button full" disabled={!address || !coordinates}>{busy ? '저장 중…' : editing ? '변경 사항 저장' : '지점 등록'}</button>
     </fieldset>
   </form>
 }

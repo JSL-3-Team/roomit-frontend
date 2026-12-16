@@ -48,6 +48,51 @@ export function findAddressCenter(maps, address) {
   })
 }
 
+export function branchCoordinates(latitudeValue, longitudeValue) {
+  if (latitudeValue == null || longitudeValue == null || !String(latitudeValue).trim() || !String(longitudeValue).trim()) return null
+  const latitude = Number(latitudeValue)
+  const longitude = Number(longitudeValue)
+  return Number.isFinite(latitude) && Math.abs(latitude) <= 90 && Number.isFinite(longitude) && Math.abs(longitude) <= 180
+    ? { latitude, longitude } : null
+}
+
+export async function searchBranchLocations(query, mode) {
+  const { services } = await loadKakaoMaps()
+
+  if (mode === 'place') {
+    const places = await searchByKeyword(services, query, { size: 10 })
+    return places.filter((place) => place.address && branchCoordinates(place.latitude, place.longitude))
+      .map(({ id, name, address, latitude, longitude }) => ({ id, address, latitude, longitude, buildingName: name }))
+  }
+
+  const matches = await new Promise((resolve, reject) => {
+    new services.Geocoder().addressSearch(query, (results, status) => {
+      if (status === services.Status.OK) resolve(results)
+      else if (status === services.Status.ZERO_RESULT) resolve([])
+      else reject(new Error('카카오 주소 검색에 실패했어요. 다시 시도해 주세요.'))
+    }, { size: 10 })
+  })
+
+  const locations = new Map()
+  for (const match of matches) {
+    if (match.address_type !== 'ROAD_ADDR' && match.address_type !== 'REGION_ADDR') continue
+    const road = match.road_address
+    const lot = match.address
+    const chosen = [road, lot, match].find((item) => item?.address_name && branchCoordinates(item.y, item.x))
+    if (!chosen || locations.has(chosen.address_name)) continue
+
+    locations.set(chosen.address_name, {
+      address: chosen.address_name,
+      ...branchCoordinates(chosen.y, chosen.x),
+      roadAddress: road?.address_name || (match.address_type === 'ROAD_ADDR' ? match.address_name : ''),
+      jibunAddress: lot?.address_name || (match.address_type === 'REGION_ADDR' ? match.address_name : ''),
+      zonecode: road?.zone_no,
+      buildingName: road?.building_name,
+    })
+  }
+  return [...locations.values()]
+}
+
 export async function searchExternalPlaces(query, region, area) {
   const maps = await loadKakaoMaps()
   const options = { size: 10 }
@@ -85,8 +130,7 @@ function searchByKeyword(services, text, options) {
         id: 'kakao-' + place.id,
         name: place.place_name,
         address: place.road_address_name || place.address_name,
-        latitude: Number(place.y),
-        longitude: Number(place.x),
+        ...branchCoordinates(place.y, place.x),
         mapsUrl: place.place_url,
         external: true,
         rooms: [],

@@ -85,7 +85,7 @@ roomit-frontend/
 
 지점 상세 화면은 Spring에서 등록된 공간, 수용 인원, 요금을 조회한다. 사용자가 날짜를 선택하면 서버가 제공한 지점 운영시간과 이미 예약된 시간을 반영한다. 예약 요청에는 로그인한 회원의 토큰을 사용하며, 최종 금액과 예약 상태는 서버 응답을 따른다.
 
-관리자(`ADMIN`)로 로그인하면 상단의 **지점 관리**(`/admin/branches`)에서 지점을 등록하거나 수정할 수 있다. **주소 찾기**는 카카오 우편번호 서비스를 열고, 선택 후 우편번호와 도로명·지번주소, 건물명을 확인할 수 있다. React는 지점 등록(`POST /api/branches`)과 수정(`PUT /api/branches/{id}`)에 선택한 `address`와 선택 입력값 `addressDetail`을 따로 보낸다. 상세주소는 최대 100자이며, 비우면 `null`을 보낸다. Spring은 기본 주소로 위도·경도를 조회하고, 상세주소를 별도 저장한 뒤 등록·수정·조회 응답에 `addressDetail`을 반환하는 계약이 필요하다. 지점 조회 응답에는 `latitude`와 `longitude`를 포함한다. [카카오 우편번호 안내](https://postcode.map.kakao.com/guide), [카카오 주소로 좌표 변환](https://developers.kakao.com/docs/ko/kakaomap/rest-api#address-coord)
+관리자(`ADMIN`)로 로그인하면 상단의 **지점 관리**(`/admin/branches`)에서 지점을 등록하거나 수정할 수 있다. **주소 찾기**는 카카오맵에서 도로명·지번 또는 건물·장소명으로 검색한다. React는 지점 등록(`POST /api/branches`)과 수정(`PUT /api/branches/{id}`)에 선택한 `address`, `latitude`, `longitude`와 입력한 `addressDetail`을 보낸다. 상세주소는 최대 100자이며, 비우면 `null`을 보낸다. Spring은 받은 주소와 좌표를 검증하고 저장하며, 상세주소를 저장·표시하려면 응답에 `addressDetail`을 포함해야 한다. [카카오맵 주소 검색](https://apis.map.kakao.com/web/documentation/#services_Geocoder_addressSearch)
 
 지점 수정 화면에서 운영 상태, 요일별 운영시간, 예약 공간의 이름·최대 인원·시간당 요금·예약 상태를 관리한다. 공간을 예약 중단으로 바꾸면 새 예약을 받지 않는다. Spring은 활성 관리자 계정의 변경 요청만 허용한다.
 
