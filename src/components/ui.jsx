@@ -14,6 +14,7 @@ const symbols = {
   pin: 'M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z M12 7a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z',
   search: 'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm6-2 4 4',
   arrow: 'M4 12h15m-6-6 6 6-6 6',
+  chevron: 'm9 6 6 6-6 6',
   clock: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Zm0-15v5l3 2',
   users: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m20 0v-2a4 4 0 0 0-3-4M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm7-8a4 4 0 0 1 0 8',
   calendar: 'M3 6h18v15H3zm0 5h18M8 3v6m8-6v6',
@@ -22,6 +23,7 @@ const symbols = {
   list: 'M8 6h13M8 12h13M8 18h13M3 6h1m-1 6h1m-1 6h1',
   user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-8 9v-2a7 7 0 0 1 7-5h2a7 7 0 0 1 7 5v2',
   phone: 'm4 3 5 1 1 5-3 2a14 14 0 0 0 6 6l2-3 5 1 1 5C12 24 0 12 4 3Z',
+  mail: 'M3 5h18v14H3zm0 1 9 7 9-7',
 }
 
 export function Icon({ name, size = 18 }) {

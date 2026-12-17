@@ -1,4 +1,5 @@
 import { won } from '../lib/format'
+import BranchPhoto from './BranchPhoto'
 import { Icon, Link } from './ui'
 
 export default function BranchCard({ branch, horizontal = false, query = '' }) {
@@ -8,7 +9,7 @@ export default function BranchCard({ branch, horizontal = false, query = '' }) {
   const className = 'branch-card' + (horizontal ? ' horizontal' : '')
   const content = <>
     <div className="branch-photo">
-      {image ? <img src={image} alt={name + ' 공간 사진'} loading="lazy" /> : <div className="photo-placeholder"><Icon name="pin" size={27} /></div>}
+      <BranchPhoto src={image} alt={name + ' 공간 사진'} loading="lazy" />
       {!horizontal && rating && <span className="rating"><span>★</span> {rating.toFixed(1)}</span>}
     </div>
     <div className="branch-info">

@@ -26,7 +26,7 @@ export const createSpace = (id, body, accessToken) => api(branchPath(id) + '/spa
 export const updateSpace = (id, body, accessToken) => api(spacePath(id), { method: 'PUT', body, accessToken })
 export const getOperatingHours = (id, signal) => api(branchPath(id) + '/operating-hours', { signal })
 export const saveOperatingHours = (id, body, accessToken) => api(branchPath(id) + '/operating-hours', { method: 'PUT', body, accessToken })
-export const getAvailability = (id, date, signal) => api('/reservations/availability/' + encodeURIComponent(id) + '?' + new URLSearchParams({ date }), { signal })
+export const getAvailability = (id, date, signal) => api('/space/availability/' + encodeURIComponent(id) + '?' + new URLSearchParams({ date }), { signal })
 export const createReservation = (body, accessToken) => api('/reservations', { body, accessToken })
 export const preparePayment = (body, accessToken) => api('/payments/prepare', { body, accessToken })
 export const confirmPayment = (body, accessToken) => api('/payments/confirm', { body, accessToken })

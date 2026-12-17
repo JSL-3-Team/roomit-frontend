@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { listSpaces } from '../api/roomit'
 import BookingPanel from '../components/BookingPanel'
+import BranchPhoto from '../components/BranchPhoto'
 import { Empty, Icon, Link, Notice } from '../components/ui'
 import { useBranches } from '../data/useBranches'
 import { won } from '../lib/format'
@@ -8,7 +9,7 @@ import { won } from '../lib/format'
 function BranchDetails({ branch, params, auth }) {
   const [photoIndex, setPhotoIndex] = useState(0)
   const [inventory, setInventory] = useState(null)
-  const photoGallery = (branch.images ?? [branch.image]).filter(Boolean)
+  const photoGallery = branch.images
   const managedOpen = !branch.external && branch.status === 'OPEN'
   const rooms = inventory?.rooms ?? []
   const fullAddress = [branch.address, branch.addressDetail].filter(Boolean).join(' ')
@@ -37,8 +38,8 @@ function BranchDetails({ branch, params, auth }) {
           {branch.walk && <span>도보 {branch.walk}분</span>}
           {rooms.length > 0 && <span><Icon name="clock" /> 시간당 {won(Math.min(...rooms.map((room) => room.price)))}~</span>}
         </div>
-        {photoGallery[photoIndex] && <img className="detail-photo" src={photoGallery[photoIndex]} alt={branch.name + ' 공간 사진 ' + (photoIndex + 1)} />}
-        {photoGallery.length > 1 && <div className="thumbs">{photoGallery.map((src, index) => <button aria-label={'사진 ' + (index + 1)} aria-pressed={photoIndex === index} key={src} onClick={() => setPhotoIndex(index)}><img src={src} alt="" /></button>)}</div>}
+        <BranchPhoto key={photoIndex} className="detail-photo" src={photoGallery[photoIndex]} alt={branch.name + ' 공간 사진 ' + (photoIndex + 1)} />
+        {photoGallery.length > 1 && <div className="thumbs">{photoGallery.map((src, index) => <button aria-label={'사진 ' + (index + 1)} aria-pressed={photoIndex === index} key={src} onClick={() => setPhotoIndex(index)}><BranchPhoto src={src} /></button>)}</div>}
         <h2 className="accent-heading">지점 정보</h2>
         <div className="detail-meta"><span><Icon name="pin" /> {fullAddress}</span>
           {branch.phoneNumber && <a href={'tel:' + branch.phoneNumber}><Icon name="phone" /> {branch.phoneNumber}</a>}

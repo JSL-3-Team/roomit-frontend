@@ -2,6 +2,12 @@ import { slotAt } from './format'
 
 export const hour = 60
 
+export function reservationStatus(item, now) {
+  if (item.status === 'PENDING_PAYMENT' && Date.parse(item.expiresAt) <= now) return 'EXPIRED'
+  if (item.status === 'CONFIRMED' && Date.parse(item.endAt) <= now) return 'COMPLETED'
+  return item.status
+}
+
 function minutes(time) {
   const [hours, minutes] = time.split(':').map(Number)
   return hours * hour + minutes

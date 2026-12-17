@@ -16,6 +16,7 @@ function readSession() {
 export function useAuthSession() {
   const [session, setSession] = useState(readSession)
   const [profile, setProfile] = useState(null)
+  const [profileRequest, setProfileRequest] = useState(0)
 
   useEffect(() => {
     if (!session) {
@@ -28,7 +29,7 @@ export function useAuthSession() {
     const timeout = window.setTimeout(endSession, session.expiresAt - Date.now())
     getCurrentMember(session.accessToken, controller.signal)
       .then((member) => {
-        if (!controller.signal.aborted) setProfile({ session, role: member?.role, memberId: member?.id })
+        if (!controller.signal.aborted) setProfile({ session, member, unavailable: !member })
       })
       .catch((error) => {
         if (controller.signal.aborted) return
@@ -39,7 +40,7 @@ export function useAuthSession() {
       window.clearTimeout(timeout)
       controller.abort()
     }
-  }, [session])
+  }, [session, profileRequest])
 
   function login(result) {
     const { accessToken, expiresIn, name, id } = result ?? {}
@@ -56,12 +57,20 @@ export function useAuthSession() {
     setSession(null)
   }
 
+  function retryMemberProfile() {
+    setProfile(null)
+    setProfileRequest((request) => request + 1)
+  }
+
   const currentProfile = session && profile?.session === session ? profile : null
+  const memberProfile = currentProfile?.member
   return {
     memberName: session?.name,
-    memberId: currentProfile?.memberId ?? session?.memberId,
+    memberId: memberProfile?.id ?? session?.memberId,
+    memberProfile,
+    retryMemberProfile,
     accessToken: session?.accessToken,
-    canRegisterBranch: currentProfile?.role === 'ADMIN',
+    canRegisterBranch: memberProfile?.role === 'ADMIN',
     checkingRole: Boolean(session && !currentProfile),
     roleUnavailable: Boolean(currentProfile?.unavailable),
     login,

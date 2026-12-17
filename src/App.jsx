@@ -24,8 +24,8 @@ function screen(path, params, auth) {
   if (path === '/payments/success' || path === '/payments/fail') return <PaymentReturnPage key={path} params={params} success={path.endsWith('/success')} auth={auth} />
   const complete = path.match(/^\/payments\/([\w-]+)\/complete$/)
   if (complete) return <CompletePage id={complete[1]} memberId={auth.memberId} />
-  const mypage = path.match(/^\/mypage\/(reservations|payments)(?:\/([\w-]+))?$/)
-  if (mypage || path === '/mypage') return <MyPage payments={mypage?.[1] === 'payments'} signedIn={Boolean(auth.memberName)} />
+  const history = path.match(/^\/mypage\/(reservations|payments)(?:\/([\w-]+))?$/)
+  if (history || path === '/mypage' || path === '/mypage/profile') return <MyPage section={history?.[1] ?? 'profile'} id={history?.[2]} auth={auth} />
   if (path === '/signup' || path === '/login') return <AuthPage signup={path === '/signup'} memberName={auth.memberName} onLogin={auth.login} returnTo={params.get('returnTo')} />
   return <div className="container page"><Empty title="페이지를 찾을 수 없어요."><Link to="/">홈으로 돌아가기</Link></Empty></div>
 }

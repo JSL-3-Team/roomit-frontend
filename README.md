@@ -26,7 +26,7 @@ npm run build
 | 공간 상세·예약 | `/branches/:id` | 갤러리, 공간·날짜·인원·시간 선택 |
 | 결제하기 | `/payments/checkout?reservationId=…` | 예약 정보, 남은 시간, 토스페이 버튼 |
 | 예약 완료 | `/payments/:id/complete` | 결제 결과와 예약 요약 |
-| 마이페이지 | `/mypage/reservations`, `/mypage/payments` | 로그인 및 서버 내역 조회 안내 |
+| 마이페이지 | `/mypage/profile`, `/mypage/reservations`, `/mypage/payments` | 회원 정보 및 현재 탭에서 진행한 예약·결제 내역 상세 |
 
 토스페이 인증 후에는 `/payments/success` 또는 `/payments/fail`을 거친다. `/signup`에서 이메일 인증과 회원가입을 진행하고, `/login`에서 로그인한다.
 
@@ -45,7 +45,7 @@ roomit-frontend/
 │   │   ├── SearchPage.jsx      검색 결과, 필터, 지도·목록 전환
 │   │   ├── BranchPage.jsx      지점 상세, 사진 갤러리, 예약 폼 배치
 │   │   ├── PaymentPages.jsx    결제, 토스페이 복귀, 완료
-│   │   ├── MyPage.jsx          마이페이지와 서버 내역 조회 안내
+│   │   ├── MyPage.jsx          내 정보, 예약 내역, 결제 내역 메뉴
 │   │   └── AuthPage.jsx        이메일 인증, 회원가입, 로그인
 │   ├── components/
 │   │   ├── Layout.jsx          헤더, 메뉴, 푸터
@@ -89,7 +89,7 @@ roomit-frontend/
 
 지점 수정 화면에서 운영 상태, 요일별 운영시간, 예약 공간의 이름·최대 인원·시간당 요금·예약 상태를 관리한다. 공간을 예약 중단으로 바꾸면 새 예약을 받지 않는다. Spring은 활성 관리자 계정의 변경 요청만 허용한다.
 
-Spring에서 토스페이먼츠 승인이 완료되면 예약 확정 응답을 표시한다. 토스페이 복귀에는 현재 탭의 결제 정보를 사용한다. 마이페이지 내역 표시는 회원별 예약·결제 조회 API가 필요하다.
+Spring에서 토스페이먼츠 승인이 완료되면 예약 확정 응답을 표시한다. 토스페이 복귀와 마이페이지 내역 조회에는 현재 탭에 저장된 예약·결제 응답을 사용한다. 이전 세션과 다른 기기의 내역을 조회하려면 회원별 예약·결제 조회 API가 필요하다.
 
 카카오맵과 외부 시설 검색을 사용하려면 아래와 같이 설정한다.
 

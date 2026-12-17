@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { findAddressCenter, loadKakaoMaps } from '../api/kakaoMaps'
 import { provinces } from '../data/regions'
+import BranchPhoto from './BranchPhoto'
 import { Icon, Link } from './ui'
 
 const nationwide = { latitude: 36.2, longitude: 127.8, level: 12 }
@@ -132,7 +133,7 @@ export default function KakaoBranchMap({ branches, query, onBounds, onSearchHere
       <Icon name="search" size={16} /> 이 지역에서 다시 검색
     </button>}
     {selected && <div className="map-result">
-      {selected.image && <img src={selected.image} alt="" />}
+      <BranchPhoto src={selected.image} />
       <div>{selected.mapsUrl ? <a href={selected.mapsUrl} target="_blank" rel="noreferrer"><strong>{selected.name}</strong><Icon name="arrow" size={17} /></a>
         : <Link to={'/branches/' + selected.id + query}><strong>{selected.name}</strong><Icon name="arrow" size={17} /></Link>}
         <small>{selected.address}</small></div>
