@@ -1,7 +1,9 @@
 import Layout from './components/Layout'
+import { useLanguage } from './i18n/language'
 import { Empty, Link } from './components/ui'
 import { useAuthSession } from './lib/authSession'
 import { useLocation } from './lib/navigation'
+import AdminReservationsPage from './pages/AdminReservationsPage'
 import AuthPage from './pages/AuthPage'
 import BranchPage from './pages/BranchPage'
 import BranchRegistrationPage, { AdminBranchesPage } from './pages/BranchRegistrationPage'
@@ -11,27 +13,29 @@ import { CheckoutPage, CompletePage, PaymentReturnPage } from './pages/PaymentPa
 import SearchPage from './pages/SearchPage'
 
 // 메뉴와 결제 복귀 주소가 같은 진입점으로 들어와 URL에 맞는 화면을 렌더링한다.
-function screen(path, params, auth) {
+function screen(path, params, auth, t) {
   if (path === '/') return <HomePage />
-  if (path === '/search/map' || path === '/search/list') return <SearchPage key={path} mode={path.endsWith('/map') ? 'map' : 'list'} params={params} />
+  if (path === '/search/map' || path === '/search/list') return <SearchPage params={params} />
   if (path === '/admin/branches') return <AdminBranchesPage auth={auth} />
+  if (path === '/admin/reservations') return <AdminReservationsPage auth={auth} params={params} />
   if (path === '/branches/new') return <BranchRegistrationPage auth={auth} />
   const editBranch = path.match(/^\/branches\/(\d+)\/edit$/)
   if (editBranch) return <BranchRegistrationPage key={editBranch[1]} id={editBranch[1]} auth={auth} />
   const branch = path.match(/^\/branches\/([\w-]+)$/)
   if (branch) return <BranchPage id={branch[1]} params={params} auth={auth} />
   if (path === '/payments/checkout') return <CheckoutPage id={params.get('reservationId')} auth={auth} />
-  if (path === '/payments/success' || path === '/payments/fail') return <PaymentReturnPage key={path} params={params} success={path.endsWith('/success')} auth={auth} />
+  if (path === '/payments/success' || path === '/payments/fail') return <PaymentReturnPage key={JSON.stringify([path, params.toString(), auth.accessToken])} params={params} success={path.endsWith('/success')} auth={auth} />
   const complete = path.match(/^\/payments\/([\w-]+)\/complete$/)
-  if (complete) return <CompletePage id={complete[1]} memberId={auth.memberId} />
+  if (complete) return <CompletePage id={complete[1]} auth={auth} />
   const history = path.match(/^\/mypage\/(reservations|payments)(?:\/([\w-]+))?$/)
-  if (history || path === '/mypage' || path === '/mypage/profile') return <MyPage section={history?.[1] ?? 'profile'} id={history?.[2]} auth={auth} />
+  if (history || path === '/mypage' || path === '/mypage/profile') return <MyPage params={params} section={history?.[1] ?? 'profile'} id={history?.[2]} auth={auth} />
   if (path === '/signup' || path === '/login') return <AuthPage signup={path === '/signup'} memberName={auth.memberName} onLogin={auth.login} returnTo={params.get('returnTo')} />
-  return <div className="container page"><Empty title="페이지를 찾을 수 없어요."><Link to="/">홈으로 돌아가기</Link></Empty></div>
+  return <div className="container page"><Empty title={t('페이지를 찾을 수 없어요.')}><Link to="/">{t('홈으로 돌아가기')}</Link></Empty></div>
 }
 
 export default function App() {
+  const { t } = useLanguage()
   const { path, params } = useLocation()
   const auth = useAuthSession()
-  return <Layout path={path} signedIn={Boolean(auth.memberName)} canRegisterBranch={auth.canRegisterBranch} onLogout={auth.logout}>{screen(path, params, auth)}</Layout>
+  return <Layout path={path} signedIn={Boolean(auth.memberName)} isAdmin={auth.isAdmin} onLogout={auth.logout}>{screen(path, params, auth, t)}</Layout>
 }

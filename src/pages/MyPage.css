@@ -91,7 +91,6 @@
 .account-shortcut-copy > span { color: var(--muted); font-size: .87rem; }
 .account-shortcut > svg { margin-left: auto; color: #5f7495; }
 .account-count b { margin-right: 3px; color: var(--ink); font-size: 1.28rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
-.account-history-scope { margin: -7px 2px 0; color: var(--muted); font-size: .81rem; }
 
 .account-overview { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 16px; }
 .account-fields { margin: 0; }
@@ -107,6 +106,20 @@
 .account-fields dt { color: var(--muted); font-size: .88rem; }
 .account-fields dd { min-width: 0; margin: 0 0 0 auto; color: var(--ink); font-weight: 700; overflow-wrap: anywhere; }
 .account-fields .account-icon { width: 31px; height: 31px; border-radius: 9px; background: #f0f5fc; }
+.account-profile-actions { justify-content: space-between; }
+.account-dialog {
+  width: min(420px, calc(100% - 28px));
+  padding: 24px;
+  border: 1px solid var(--account-border);
+  border-radius: 18px;
+  color: var(--ink);
+  background: #fff;
+  box-shadow: 0 12px 40px #14234233;
+}
+.account-dialog::backdrop { background: #14234280; }
+.account-dialog .action-row { justify-content: flex-end; }
+.account-dialog p + .notice { margin-top: 12px; }
+.account-dialog .button:disabled { opacity: .65; }
 
 .account-empty {
   display: grid;
@@ -144,6 +157,14 @@
 .account-history-heading p { color: var(--muted); font-size: .9rem; }
 .account-history-heading > strong { color: #314e78; font-size: .87rem; }
 .account-filters { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 16px; }
+.account-history .pagination { flex-wrap: wrap; margin: 22px 0 0; }
+.account-history .pagination a { min-width: 32px; padding: 6px 8px; text-align: center; }
+.admin-reservation-filters { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; margin-bottom: 16px; }
+.admin-reservation-filters label { flex: 0 1 180px; min-width: 0; margin-bottom: 0; }
+.admin-reservation-filters label:last-child { margin-left: auto; }
+.admin-reservation-filters .button { min-height: 42px; }
+.account-filters select { margin-left: auto; width: auto; cursor: pointer; }
+.account-filters select,
 .account-filters button {
   min-height: 36px;
   padding: 6px 13px;

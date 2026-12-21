@@ -1,5 +1,6 @@
 import { navigate } from '../lib/navigation'
 import { statusLabels } from '../lib/format'
+import { useLanguage } from '../i18n/language'
 
 export function Link({ to, children, onClick, ...props }) {
   return <a href={to} {...props} onClick={(event) => {
@@ -13,7 +14,9 @@ export function Link({ to, children, onClick, ...props }) {
 const symbols = {
   pin: 'M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z M12 7a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z',
   search: 'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm6-2 4 4',
+  locate: 'M12 2v3m0 14v3M2 12h3m14 0h3M12 19a7 7 0 1 0 0-14 7 7 0 0 0 0 14Zm0-4a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z',
   arrow: 'M4 12h15m-6-6 6 6-6 6',
+  externalLink: 'M13 5h6v6m0-6-9 9m8-1v6H5V6h6',
   chevron: 'm9 6 6 6-6 6',
   clock: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Zm0-15v5l3 2',
   users: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m20 0v-2a4 4 0 0 0-3-4M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm7-8a4 4 0 0 1 0 8',
@@ -31,12 +34,14 @@ export function Icon({ name, size = 18 }) {
 }
 
 export function Status({ value }) {
+  const { t } = useLanguage()
   const tone = ['CONFIRMED', 'DONE', 'COMPLETED'].includes(value) ? 'green' : value === 'CANCELED' || value === 'FAILED' ? 'red' : ''
-  return <span className={'badge ' + tone}>{statusLabels[value] ?? value}</span>
+  return <span className={'badge ' + tone}>{t(statusLabels[value] ?? value)}</span>
 }
 
 export function Notice({ children, error = false }) {
-  return <div className={'notice' + (error ? ' error' : '')} role={error ? 'alert' : 'status'}>{children}</div>
+  const { t } = useLanguage()
+  return <div className={'notice' + (error ? ' error' : '')} role={error ? 'alert' : 'status'}>{typeof children === 'string' ? t(children) : children}</div>
 }
 
 export function Empty({ title, children }) {

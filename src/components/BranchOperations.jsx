@@ -1,3 +1,4 @@
+import { useLanguage } from '../i18n/language'
 import { useEffect, useState } from 'react'
 import { createSpace, getOperatingHours, listSpaces, saveOperatingHours, updateSpace } from '../api/roomit'
 import { won } from '../lib/format'
@@ -6,6 +7,7 @@ import { Notice } from './ui'
 const weekdays = ['월요일', '화요일', '수요일', '목요일', '금요일', '토요일', '일요일']
 
 function SpaceForm({ id, accessToken, space, onSave }) {
+  const { t } = useLanguage()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
@@ -29,22 +31,23 @@ function SpaceForm({ id, accessToken, space, onSave }) {
 
   return <form onSubmit={submit}>
     <fieldset disabled={busy}>
-      <legend>{space ? '공간 수정' : '새 공간 등록'}</legend>
-      <label>공간 이름<input name="name" required maxLength={100} defaultValue={space?.name} /></label>
+      <legend>{space ? t('공간 수정') : t('새 공간 등록')}</legend>
+      <label>{t('공간 이름')}<input name="name" required maxLength={100} defaultValue={space?.name} /></label>
       <div className="field-pair">
-        <label>최대 인원<input name="capacity" type="number" min={1} max={2147483647} required defaultValue={space?.capacity} /></label>
-        <label>시간당 요금 (원)<input name="priceHour" type="number" min={1} max={Number.MAX_SAFE_INTEGER} required defaultValue={space?.priceHour} /></label>
+        <label>{t('최대 인원')}<input name="capacity" type="number" min={1} max={2147483647} required defaultValue={space?.capacity} /></label>
+        <label>{t('시간당 요금 (원)')}<input name="priceHour" type="number" min={1} max={Number.MAX_SAFE_INTEGER} required defaultValue={space?.priceHour} /></label>
       </div>
-      {space && <label>예약 상태<select name="status" defaultValue={space.status}>
-        <option value="AVAILABLE">예약 받기</option><option value="UNAVAILABLE">예약 중단</option>
+      {space && <label>{t('예약 상태')}<select name="status" defaultValue={space.status}>
+        <option value="AVAILABLE">{t('예약 받기')}</option><option value="UNAVAILABLE">{t('예약 중단')}</option>
       </select></label>}
       {error && <Notice error>{error}</Notice>}
-      <button className="button small" type="submit">{busy ? '저장 중…' : space ? '공간 저장' : '공간 등록'}</button>
+      <button className="button small" type="submit">{busy ? t('저장 중…') : space ? t('공간 저장') : t('공간 등록')}</button>
     </fieldset>
   </form>
 }
 
 function SpaceManager({ id, accessToken }) {
+  const { locale, t } = useLanguage()
   const [state, setState] = useState(null)
   const [selectedId, setSelectedId] = useState(null)
   const [formVersion, setFormVersion] = useState(0)
@@ -71,13 +74,13 @@ function SpaceManager({ id, accessToken }) {
   }
 
   return <section className="panel">
-    <h2>예약 공간</h2>
-    {!state ? <Notice>공간 목록을 불러오는 중이에요.</Notice> : state.error ? <Notice error>{state.error}</Notice> : <>
+    <h2>{t('예약 공간')}</h2>
+    {!state ? <Notice>{t('공간 목록을 불러오는 중이에요.')}</Notice> : state.error ? <Notice error>{state.error}</Notice> : <>
       {spaces.length > 0 && <ul className="admin-space-list">{spaces.map((space) => <li key={space.id}>
-        <div><strong>{space.name}</strong><small>최대 {space.capacity}명 · {won(space.priceHour)}/시간 · {space.status === 'AVAILABLE' ? '예약 가능' : '예약 중단'}</small></div>
-        <button className="button small secondary" type="button" aria-label={space.name + ' 수정'} onClick={() => { setSelectedId(space.id); setMessage('') }}>수정</button>
+        <div><strong>{space.name}</strong><small>{t('최대 {count}명', { count: space.capacity })} · {t('{amount}/시간', { amount: won(space.priceHour, locale) })} · {space.status === 'AVAILABLE' ? t('예약 가능') : t('예약 중단')}</small></div>
+        <button className="button small secondary" type="button" aria-label={t('{name} 수정', { name: space.name })} onClick={() => { setSelectedId(space.id); setMessage('') }}>{t('수정')}</button>
       </li>)}</ul>}
-      {selected && <button type="button" className="button small secondary" onClick={() => { setSelectedId(null); setMessage('') }}>새 공간 등록</button>}
+      {selected && <button type="button" className="button small secondary" onClick={() => { setSelectedId(null); setMessage('') }}>{t('새 공간 등록')}</button>}
       {message && <Notice>{message}</Notice>}
       <SpaceForm key={String(selectedId) + '/' + formVersion} id={id} accessToken={accessToken} space={selected} onSave={saved} />
     </>}
@@ -85,6 +88,7 @@ function SpaceManager({ id, accessToken }) {
 }
 
 function HoursForm({ id, accessToken, day, hours, onSave }) {
+  const { t } = useLanguage()
   const [closed, setClosed] = useState(Boolean(hours?.closed))
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -112,18 +116,19 @@ function HoursForm({ id, accessToken, day, hours, onSave }) {
 
   return <form onSubmit={submit}>
     <fieldset disabled={busy}>
-      <label className="checkbox"><input type="checkbox" checked={closed} onChange={(event) => setClosed(event.target.checked)} /> 휴무일</label>
+      <label className="checkbox"><input type="checkbox" checked={closed} onChange={(event) => setClosed(event.target.checked)} /> {t('휴무일')}</label>
       <div className="field-pair">
-        <label>시작 시간<input type="time" name="openTime" required disabled={closed} defaultValue={hours?.openTime?.slice(0, 5) ?? ''} /></label>
-        <label>종료 시간<input type="time" name="closeTime" required disabled={closed} defaultValue={hours?.closeTime?.slice(0, 5) ?? ''} /></label>
+        <label>{t('시작 시간')}<input type="time" name="openTime" required disabled={closed} defaultValue={hours?.openTime?.slice(0, 5) ?? ''} /></label>
+        <label>{t('종료 시간')}<input type="time" name="closeTime" required disabled={closed} defaultValue={hours?.closeTime?.slice(0, 5) ?? ''} /></label>
       </div>
       {error && <Notice error>{error}</Notice>}
-      <button type="submit" className="button small">{busy ? '저장 중…' : '요일별 운영시간 저장'}</button>
+      <button type="submit" className="button small">{busy ? t('저장 중…') : t('요일별 운영시간 저장')}</button>
     </fieldset>
   </form>
 }
 
 function HoursManager({ id, accessToken }) {
+  const { t } = useLanguage()
   const [state, setState] = useState(null)
   const [day, setDay] = useState(1)
   const [message, setMessage] = useState('')
@@ -139,16 +144,16 @@ function HoursManager({ id, accessToken }) {
   }, [id])
 
   return <section className="panel">
-    <h2>운영시간</h2>
-    {!state ? <Notice>운영시간을 불러오는 중이에요.</Notice> : state.error ? <Notice error>{state.error}</Notice> : <>
-      <label>요일<select value={day} onChange={(event) => { setDay(Number(event.target.value)); setMessage('') }}>
-        {weekdays.map((name, index) => <option key={name} value={index + 1}>{name}</option>)}
+    <h2>{t('운영시간')}</h2>
+    {!state ? <Notice>{t('운영시간을 불러오는 중이에요.')}</Notice> : state.error ? <Notice error>{state.error}</Notice> : <>
+      <label>{t('요일')}<select value={day} onChange={(event) => { setDay(Number(event.target.value)); setMessage('') }}>
+        {weekdays.map((name, index) => <option key={name} value={index + 1}>{t(name)}</option>)}
       </select></label>
-      {!state.hours[day] && <p className="muted">이 요일에 저장된 운영시간이 없어요.</p>}
-      {message && <Notice>{message}</Notice>}
+      {!state.hours[day] && <p className="muted">{t('이 요일에 저장된 운영시간이 없어요.')}</p>}
+      {message && <Notice>{t('{day} 운영시간을 저장했어요.', { day: t(message) })}</Notice>}
       <HoursForm key={day} id={id} accessToken={accessToken} day={day} hours={state.hours[day]} onSave={(hours) => {
         setState((previous) => ({ hours: { ...previous.hours, [hours.dayOfWeek]: hours } }))
-        setMessage(weekdays[hours.dayOfWeek - 1] + ' 운영시간을 저장했어요.')
+        setMessage(weekdays[hours.dayOfWeek - 1])
       }} />
     </>}
   </section>

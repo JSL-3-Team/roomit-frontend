@@ -1,9 +1,11 @@
+import { useLanguage } from '../i18n/language'
 import { useState } from 'react'
 import { login, sendEmailCode, signUp, verifyEmailCode } from '../api/roomit'
 import { Link, Notice } from '../components/ui'
 import { navigate } from '../lib/navigation'
 
 function Signup() {
+  const { t } = useLanguage()
   const [email, setEmail] = useState('')
   const [code, setCode] = useState('')
   const [token, setToken] = useState('')
@@ -33,9 +35,9 @@ function Signup() {
     })
   }
 
-  if (complete) return <><Notice>회원가입이 완료됐어요.</Notice><Link to="/" className="button full">홈으로</Link></>
+  if (complete) return <><Notice>{t('회원가입이 완료됐어요.')}</Notice><Link to="/" className="button full">{t('홈으로')}</Link></>
   return <form onSubmit={submit}>
-    <label>이메일<input type="email" name="email" value={email} readOnly={busy} required maxLength={100} autoComplete="email" onChange={(event) => {
+    <label>{t('이메일')}<input type="email" name="email" value={email} readOnly={busy} required maxLength={100} autoComplete="email" onChange={(event) => {
       setEmail(event.target.value)
       setCode('')
       setSent(false)
@@ -47,22 +49,23 @@ function Signup() {
       setSent(true)
       setToken('')
       setStatus({ text: '이메일에 도착한 인증번호를 입력해 주세요.' })
-    })}>인증번호 받기</button>
-    {sent && <><label>인증번호<input inputMode="numeric" maxLength={6} value={code} onChange={(event) => { setCode(event.target.value); setToken('') }} /></label>
+    })}>{t('인증번호 받기')}</button>
+    {sent && <><label>{t('인증번호')}<input inputMode="numeric" maxLength={6} value={code} onChange={(event) => { setCode(event.target.value); setToken('') }} /></label>
       <button type="button" className="button secondary full" disabled={busy || !/^\d{6}$/.test(code)} onClick={() => run(async () => {
         const result = await verifyEmailCode(email, code)
         setToken(result.verificationToken)
         setStatus({ text: '이메일 인증이 완료됐어요.' })
-      })}>이메일 인증</button></>}
+      })}>{t('이메일 인증')}</button></>}
     {status && <Notice error={status.error}>{status.text}</Notice>}
-    <label>이름<input name="name" required maxLength={100} autoComplete="name" /></label>
-    <label>전화번호<input name="phoneNumber" type="tel" required maxLength={20} autoComplete="tel" /></label>
-    <label>비밀번호<input name="password" type="password" minLength={8} maxLength={72} autoComplete="new-password" required /><small>8자 이상, 특수문자 1개 이상</small></label>
-    <button type="submit" className="button full" disabled={busy || !token}>가입하기</button>
+    <label>{t('이름')}<input name="name" required maxLength={100} autoComplete="name" /></label>
+    <label>{t('전화번호')}<input name="phoneNumber" type="tel" required maxLength={20} autoComplete="tel" /></label>
+    <label>{t('비밀번호')}<input name="password" type="password" minLength={8} maxLength={72} autoComplete="new-password" required /><small>{t('8자 이상, 특수문자 1개 이상')}</small></label>
+    <button type="submit" className="button full" disabled={busy || !token}>{t('가입하기')}</button>
   </form>
 }
 
 function Login({ onLogin, returnTo }) {
+  const { t } = useLanguage()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
@@ -85,27 +88,28 @@ function Login({ onLogin, returnTo }) {
 
   return <>
     <form onSubmit={submit}>
-      <label>이메일<input name="email" type="email" required maxLength={100} autoComplete="username" readOnly={busy} /></label>
-      <label>비밀번호<input name="password" type="password" required maxLength={72} autoComplete="current-password" readOnly={busy} /></label>
+      <label>{t('이메일')}<input name="email" type="email" required maxLength={100} autoComplete="username" readOnly={busy} /></label>
+      <label>{t('비밀번호')}<input name="password" type="password" required maxLength={72} autoComplete="current-password" readOnly={busy} /></label>
       {error && <Notice error>{error}</Notice>}
-      <button type="submit" className="button full" disabled={busy}>{busy ? '로그인 중…' : '로그인'}</button>
+      <button type="submit" className="button full" disabled={busy}>{busy ? t('로그인 중…') : t('로그인')}</button>
     </form>
-    <div className="action-row"><Link to="/signup" className="button secondary full">회원가입</Link></div>
+    <div className="action-row"><Link to="/signup" className="button secondary full">{t('회원가입')}</Link></div>
   </>
 }
 
 export default function AuthPage({ signup, memberName, onLogin, returnTo }) {
+  const { t } = useLanguage()
   const destination = returnTo?.startsWith('/') && !returnTo.startsWith('//') && !/[\\\s]/.test(returnTo) ? returnTo : '/'
   let content = <Login onLogin={onLogin} returnTo={destination} />
   if (signup) content = <Signup />
   else if (memberName) content = <>
-    <Notice>{memberName}님으로 로그인되어 있어요.</Notice>
-    <div className="action-row"><Link to={destination} className="button">{destination === '/' ? '홈으로' : '이전 화면으로'}</Link></div>
+    <Notice>{t('{name}님으로 로그인되어 있어요.', { name: memberName })}</Notice>
+    <div className="action-row"><Link to={destination} className="button">{destination === '/' ? t('홈으로') : t('이전 화면으로')}</Link></div>
   </>
 
   return <div className="container page">
     <section className="panel auth">
-      <h1>{signup ? '회원가입' : '로그인'}</h1>
+      <h1>{signup ? t('회원가입') : t('로그인')}</h1>
       {content}
     </section>
   </div>

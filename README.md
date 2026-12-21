@@ -11,6 +11,8 @@ npm run dev
 
 터미널에 표시된 로컬 주소를 연다. 지점 조회, 로그인, 예약·결제에는 Spring 서버가 필요하다.
 
+헤더에서 한국어, 일본어, 영어를 선택할 수 있다. 선택은 브라우저에 저장된다. 지점 이름과 주소, 카카오맵 지도 데이터는 원본으로 표시한다.
+
 ```bash
 npm run lint
 npm run build
@@ -21,12 +23,11 @@ npm run build
 | 화면 | 주소 | 동작 |
 | --- | --- | --- |
 | 홈 | `/` | 검색창과 등록 지점 카드 |
-| 지도 검색 | `/search/map` | 지점 검색, 위치 마커 선택, 지도 확대·축소 |
-| 목록 보기 | `/search/list` | 키워드·지역 검색, 페이지 이동 |
+| 공간 검색 | `/search/map` | 지도와 결과 목록, 키워드·지역 검색, 위치 마커 선택 |
 | 공간 상세·예약 | `/branches/:id` | 갤러리, 공간·날짜·인원·시간 선택 |
 | 결제하기 | `/payments/checkout?reservationId=…` | 예약 정보, 남은 시간, 토스페이 버튼 |
 | 예약 완료 | `/payments/:id/complete` | 결제 결과와 예약 요약 |
-| 마이페이지 | `/mypage/profile`, `/mypage/reservations`, `/mypage/payments` | 회원 정보 및 현재 탭에서 진행한 예약·결제 내역 상세 |
+| 마이페이지 | `/mypage/profile`, `/mypage/reservations`, `/mypage/payments` | 회원 정보, 예약·결제 내역, 예약 취소와 환불 |
 
 토스페이 인증 후에는 `/payments/success` 또는 `/payments/fail`을 거친다. `/signup`에서 이메일 인증과 회원가입을 진행하고, `/login`에서 로그인한다.
 
@@ -42,7 +43,7 @@ roomit-frontend/
 │   ├── index.css              공통 색상, 레이아웃, 화면별 스타일, 모바일 규칙
 │   ├── pages/
 │   │   ├── HomePage.jsx        홈과 인기 지점
-│   │   ├── SearchPage.jsx      검색 결과, 필터, 지도·목록 전환
+│   │   ├── SearchPage.jsx      지도와 검색 결과 목록
 │   │   ├── BranchPage.jsx      지점 상세, 사진 갤러리, 예약 폼 배치
 │   │   ├── PaymentPages.jsx    결제, 토스페이 복귀, 완료
 │   │   ├── MyPage.jsx          내 정보, 예약 내역, 결제 내역 메뉴
@@ -89,7 +90,7 @@ roomit-frontend/
 
 지점 수정 화면에서 운영 상태, 요일별 운영시간, 예약 공간의 이름·최대 인원·시간당 요금·예약 상태를 관리한다. 공간을 예약 중단으로 바꾸면 새 예약을 받지 않는다. Spring은 활성 관리자 계정의 변경 요청만 허용한다.
 
-Spring에서 토스페이먼츠 승인이 완료되면 예약 확정 응답을 표시한다. 토스페이 복귀와 마이페이지 내역 조회에는 현재 탭에 저장된 예약·결제 응답을 사용한다. 이전 세션과 다른 기기의 내역을 조회하려면 회원별 예약·결제 조회 API가 필요하다.
+토스페이 복귀 화면은 주문의 결제 상태와 서버의 예약 확정 상태를 확인한다. 마이페이지는 로그인한 회원의 내역을 Spring에서 조회한다. 예약과 결제를 함께 테스트하려면 `/api/user/reservations`와 `/api/user/payments`가 모두 제공되는 백엔드를 실행한다. 회원정보 수정과 탈퇴는 `/api/user/member/profile`을 사용하는 백엔드에서 표시된다.
 
 카카오맵과 외부 시설 검색을 사용하려면 아래와 같이 설정한다.
 

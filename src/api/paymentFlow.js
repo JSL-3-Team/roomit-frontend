@@ -1,9 +1,8 @@
-import { confirmPayment, failPayment, preparePayment } from './roomit'
-import { findReservation, saveReservation } from '../lib/sessionData'
+import { confirmPayment, failPayment, getReservation, listPayments, preparePayment } from './roomit'
 
 const pending = new Map()
 
-// StrictMode나 같은 화면 재진입 시 진행 중인 요청을 공유하고, 완료 결과는 탭에서 재사용한다.
+// StrictMode에서 같은 화면의 결제 요청을 공유한다.
 function once(key, task) {
   if (!pending.has(key)) {
     const operation = Promise.resolve().then(task).finally(() => pending.delete(key))
@@ -13,36 +12,49 @@ function once(key, task) {
 }
 
 export function prepare(id, accessToken) {
-  return once('prepare:' + id, async () => {
-    const reservation = findReservation(id)
-    if (!reservation || reservation.status !== 'PENDING_PAYMENT') throw new Error('결제 대기 중인 예약을 찾지 못했어요.')
-    if (Date.parse(reservation.expiresAt) <= Date.now()) throw new Error('결제 가능 시간이 지났어요.')
-    if (reservation.orderId) return reservation
+  return once(JSON.stringify([accessToken, 'prepare', id]), async () => {
     const payment = await preparePayment({ reservationId: Number(id) }, accessToken)
-    const next = { ...reservation, orderId: payment.orderId, amount: payment.amount }
-    saveReservation(next)
-    return next
+    if (!payment?.orderId || !Number.isSafeInteger(payment.amount) || payment.amount <= 0) {
+      throw new Error('서버에서 결제 주문을 확인하지 못했어요.')
+    }
+    return payment
   })
 }
 
-export function resolvePaymentReturn({ reservation, payload, success, accessToken }) {
-  return once('return:' + payload.orderId, async () => {
-    const current = findReservation(reservation.id)
-    if (!current || current.orderId !== payload.orderId) throw new Error('현재 결제 주문을 찾지 못했어요.')
-    if (current.status === 'CONFIRMED') return current
-    if (current.lastFailure?.orderId === payload.orderId) return current
-    if (success) {
-      const record = await confirmPayment(payload, accessToken)
-      if (String(record?.id) !== String(current.id) || record.status !== 'CONFIRMED') {
-        throw new Error('서버에서 예약 확정 상태를 확인하지 못했어요.')
+async function findPayment(orderId, accessToken) {
+  const payments = await listPayments(accessToken)
+  return payments.find((payment) => payment.orderId === orderId)
+}
+
+export function resolvePaymentReturn({ payload, success, accessToken }) {
+  return once(JSON.stringify([accessToken, success, payload]), async () => {
+    let payment = await findPayment(payload.orderId, accessToken)
+    if (!payment) throw new Error('결제 주문을 찾지 못했어요.')
+    if (success && payment.amount !== payload.amount) throw new Error('결제 금액이 일치하지 않아요.')
+
+    let message = success ? '' : payload.message
+    if (payment.status === 'READY') {
+      try {
+        if (success) await confirmPayment(payload, accessToken)
+        else await failPayment(payload, accessToken)
+        payment = { ...payment, status: success ? 'DONE' : 'FAILED' }
+      } catch (error) {
+        message = error.message
+        payment = await findPayment(payload.orderId, accessToken)
+        if (!payment) throw error
       }
-      const next = { ...current, ...record }
-      saveReservation(next)
-      return next
     }
-    await failPayment(payload, accessToken)
-    const next = { ...current, orderId: undefined, lastFailure: payload }
-    saveReservation(next)
-    return next
+
+    if (payment.status === 'DONE' || payment.status === 'FAILED' || payment.status === 'EXPIRED') {
+      const reservation = await getReservation(payment.reservationId, accessToken)
+      if (payment.status === 'DONE' && reservation.status === 'CONFIRMED') {
+        return { id: reservation.id, confirmed: true }
+      }
+      const canRetry = payment.status !== 'DONE' && reservation.status === 'PENDING_PAYMENT' &&
+        Date.parse(reservation.expiresAt) > Date.now()
+      return { canRetry, id: reservation.id, message, status: payment.status }
+    }
+
+    return { message, status: payment.status }
   })
 }

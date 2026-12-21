@@ -1,12 +1,16 @@
+import { useLanguage } from '../i18n/language'
 import { useEffect, useRef, useState } from 'react'
 import { findAddressCenter, loadKakaoMaps } from '../api/kakaoMaps'
-import { provinces } from '../data/regions'
+import { allSearchRegions, defaultSearchRegion, provinces } from '../data/regions'
 import BranchPhoto from './BranchPhoto'
 import { Icon, Link } from './ui'
 
 const nationwide = { latitude: 36.2, longitude: 127.8, level: 12 }
+const defaultCenter = provinces[defaultSearchRegion]
+const seoulView = { south: 37.41, west: 126.75, north: 37.72, east: 127.21 }
 
-export default function KakaoBranchMap({ branches, query, onBounds, onSearchHere, region, district }) {
+export default function KakaoBranchMap({ branches, query, onBounds, onSearchHere, region, district, deviceLocation, target, onLocate, locating }) {
+  const { t } = useLanguage()
   const canvas = useRef(null)
   const markers = useRef(new Map())
   const [instance, setInstance] = useState(null)
@@ -21,18 +25,18 @@ export default function KakaoBranchMap({ branches, query, onBounds, onSearchHere
     loadKakaoMaps().then((maps) => {
       if (!active || !element) return
       const map = new maps.Map(element, {
-        center: new maps.LatLng(nationwide.latitude, nationwide.longitude),
-        level: nationwide.level,
+        center: new maps.LatLng(defaultCenter.latitude, defaultCenter.longitude),
+        level: defaultCenter.level,
       })
       map.addControl(new maps.ZoomControl(), maps.ControlPosition.RIGHT)
-      const updateBounds = (search = false, regionQuery) => {
+      const updateBounds = (search = false, target) => {
         const bounds = map.getBounds()
         const southwest = bounds.getSouthWest()
         const northeast = bounds.getNorthEast()
         onBounds({
           south: Number(southwest.getLat().toFixed(5)), west: Number(southwest.getLng().toFixed(5)),
           north: Number(northeast.getLat().toFixed(5)), east: Number(northeast.getLng().toFixed(5)),
-        }, search, regionQuery)
+        }, search, target)
       }
       const reportViewport = () => updateBounds()
       maps.event.addListener(map, 'idle', reportViewport)
@@ -61,22 +65,41 @@ export default function KakaoBranchMap({ branches, query, onBounds, onSearchHere
   useEffect(() => {
     if (!instance) return
     const { map, maps, updateBounds } = instance
-    const province = provinces[region] ?? nationwide
-    const regionQuery = [region, district].filter(Boolean).join(' ')
+    const province = region === allSearchRegions ? nationwide : provinces[region] ?? defaultCenter
     let active = true
 
     function showRegion(center) {
       if (!active) return
-      map.setLevel(center ? 7 : province.level)
-      map.setCenter(center ?? new maps.LatLng(province.latitude, province.longitude))
-      updateBounds(true, regionQuery)
+      if (!district && !deviceLocation && province === defaultCenter) {
+        map.setBounds(new maps.LatLngBounds(new maps.LatLng(seoulView.south, seoulView.west),
+          new maps.LatLng(seoulView.north, seoulView.east)))
+      } else {
+        const location = deviceLocation ?? province
+        map.setLevel(deviceLocation ? 6 : center ? 7 : province.level)
+        map.setCenter(center ?? new maps.LatLng(location.latitude, location.longitude))
+      }
+      updateBounds(true, target)
     }
 
     if (district) findAddressCenter(maps, `${province.name} ${district}`).then(showRegion, () => showRegion(null))
     else showRegion(null)
 
     return () => { active = false }
-  }, [instance, region, district])
+  }, [instance, region, district, deviceLocation, target])
+
+  useEffect(() => {
+    if (!instance || !deviceLocation) return
+    const { map, maps } = instance
+    const dot = document.createElement('span')
+    dot.className = 'map-location-dot'
+    dot.setAttribute('role', 'img')
+    dot.setAttribute('aria-label', t('현재 위치'))
+    const marker = new maps.CustomOverlay({
+      map, content: dot, xAnchor: 0.5, yAnchor: 0.5,
+      position: new maps.LatLng(deviceLocation.latitude, deviceLocation.longitude),
+    })
+    return () => marker.setMap(null)
+  }, [deviceLocation, instance, t])
 
   useEffect(() => {
     if (!instance) return
@@ -125,12 +148,14 @@ export default function KakaoBranchMap({ branches, query, onBounds, onSearchHere
     }
   }, [branches, instance])
 
-  return <section className="map-panel kakao-map" aria-label="카카오맵">
-    {error ? <p className="map-empty" role="alert">카카오맵을 불러오지 못했어요. JavaScript 키와 등록된 도메인을 확인해 주세요.</p>
+  return <section className="map-panel kakao-map" aria-label={t('카카오맵')}>
+    {error ? <p className="map-empty" role="alert">{t('카카오맵을 불러오지 못했어요. JavaScript 키와 등록된 도메인을 확인해 주세요.')}</p>
       : <div className="kakao-canvas" ref={canvas} />}
-    {!error && !instance && <p className="map-empty" role="status">카카오맵을 불러오는 중이에요.</p>}
+    {!error && !instance && <p className="map-empty" role="status">{t('카카오맵을 불러오는 중이에요.')}</p>}
     {onSearchHere && <button type="button" className="button small secondary map-search-here" onClick={onSearchHere}>
-      <Icon name="search" size={16} /> 이 지역에서 다시 검색
+      <Icon name="search" size={16} /> {t('이 지역에서 다시 검색')} </button>}
+    {instance && <button type="button" className="button small secondary map-locate" onClick={onLocate} disabled={locating}>
+      <Icon name="locate" size={17} /> {t(locating ? '현재 위치 확인 중…' : '현재 위치')}
     </button>}
     {selected && <div className="map-result">
       <BranchPhoto src={selected.image} />
@@ -138,6 +163,6 @@ export default function KakaoBranchMap({ branches, query, onBounds, onSearchHere
         : <Link to={'/branches/' + selected.id + query}><strong>{selected.name}</strong><Icon name="arrow" size={17} /></Link>}
         <small>{selected.address}</small></div>
     </div>}
-    {instance && <div className="map-legend"><span>● 등록 지점</span><span>● 외부 시설</span></div>}
+    {instance && <div className="map-legend"><span>{t('● 등록 지점')}</span><span>{t('● 외부 시설')}</span></div>}
   </section>
 }

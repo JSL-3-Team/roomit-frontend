@@ -8,6 +8,10 @@ export function reservationStatus(item, now) {
   return item.status
 }
 
+export function isPendingReservationCancelable(item, now) {
+  return item.status === 'PENDING_PAYMENT' && Date.parse(item.expiresAt) > now && Date.parse(item.startAt) > now
+}
+
 function minutes(time) {
   const [hours, minutes] = time.split(':').map(Number)
   return hours * hour + minutes

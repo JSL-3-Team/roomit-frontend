@@ -22,14 +22,20 @@ const definitions = [
 export const provinces = Object.fromEntries(definitions.map(([id, name, latitude, longitude, level, districts]) => [
   id, { name, latitude, longitude, level, districts: districts ? districts.split(' ') : [] },
 ]))
+export const defaultSearchRegion = '서울'
+export const allSearchRegions = 'all'
 
 const aliases = new Map(definitions.flatMap(([id, name]) => [[id, id], [name, id]]))
+for (const [id, name] of definitions) {
+  if (name.endsWith('시')) aliases.set(id + '시', id)
+}
 aliases.set('강원도', '강원')
 aliases.set('전라북도', '전북')
 aliases.set('제주도', '제주')
 
 export function readRegion(params) {
   const raw = params.get('region') ?? ''
+  if (raw === allSearchRegions) return { region: raw, district: '' }
   const legacyDistrict = provinces.서울.districts.includes(raw) ? raw : ''
   const region = aliases.get(raw) ?? (legacyDistrict ? '서울' : '')
   const district = params.get('district') ?? legacyDistrict
@@ -45,7 +51,7 @@ export function splitSearchTerm(value) {
 }
 
 export function matchesRegion(address, region, district) {
-  if (!region) return true
+  if (!region || region === allSearchRegions) return true
   const [provinceName, districtName] = (address ?? '').trim().split(/\s+/, 2)
   return aliases.get(provinceName) === region && (!district || districtName === district)
 }

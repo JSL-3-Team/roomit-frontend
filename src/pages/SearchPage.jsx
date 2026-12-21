@@ -1,19 +1,20 @@
+import { useLanguage } from '../i18n/language'
 import { useCallback, useState } from 'react'
 import { hasKakaoMaps } from '../api/kakaoMaps'
 import KakaoBranchMap from '../components/KakaoBranchMap'
 import useExternalPlaces, { mergePlaces } from '../data/useExternalPlaces'
 import BranchCard from '../components/BranchCard'
-import RegionFields from '../components/RegionFields'
 import SearchHero from '../components/SearchHero'
-import { Empty, Icon, Link, Notice } from '../components/ui'
+import { Empty, Link, Notice } from '../components/ui'
 import { useBranches } from '../data/useBranches'
-import { matchesRegion, readRegion, splitSearchTerm } from '../data/regions'
+import useDeviceLocation from '../data/useDeviceLocation'
+import { allSearchRegions, defaultSearchRegion, matchesRegion, readRegion, splitSearchTerm } from '../data/regions'
 import { navigate } from '../lib/navigation'
 
-function searchPath(mode, params, updates) {
+function searchPath(params, updates) {
   const next = new URLSearchParams(params)
   Object.entries(updates).forEach(([key, value]) => value ? next.set(key, value) : next.delete(key))
-  return '/search/' + mode + (next.size ? '?' + next : '')
+  return '/search/map' + (next.size ? '?' + next : '')
 }
 
 function sameBounds(first, second) {
@@ -21,85 +22,107 @@ function sameBounds(first, second) {
     first.north === second.north && first.east === second.east)
 }
 
-export default function SearchPage({ mode, params }) {
+function withinBounds(place, area) {
+  return !area || (place.latitude != null && place.longitude != null &&
+    place.latitude >= area.south && place.latitude <= area.north &&
+    place.longitude >= area.west && place.longitude <= area.east)
+}
+
+function ResultGroup({ items, external = false, detailQuery }) {
+  const { t } = useLanguage()
+  if (!items.length) return null
+  const headingId = external ? 'external-results-title' : 'registered-results-title'
+  return <section className={'result-group' + (external ? ' external' : '')} aria-labelledby={headingId}>
+    <h3 id={headingId}>{t(external ? '외부 시설 목록' : '룸잇 등록 지점')}</h3>
+    <ul className="result-cards">
+      {items.map((branch) => <li key={branch.id}><BranchCard branch={branch} horizontal query={detailQuery} /></li>)}
+    </ul>
+  </section>
+}
+
+export default function SearchPage({ params }) {
+  const { locale, t } = useLanguage()
   const { branches, loading, error } = useBranches()
   const typed = splitSearchTerm(params.get('q') ?? '')
   const query = typed.query
   const normalizedQuery = query.toLowerCase()
   const { region, district } = typed.region ? typed : readRegion(params)
-  const regionQuery = [region, district].filter(Boolean).join(' ')
-  const [{ viewport, area, searchedRegion }, setMapBounds] = useState({})
-  const onBounds = useCallback((bounds, search = false, regionQuery) => {
+  const { position, locating, locationError, locate } = useDeviceLocation(hasKakaoMaps && !region)
+  const deviceLocation = region ? null : position
+  const mapTarget = JSON.stringify([region, district, deviceLocation])
+  const [{ viewport, initialBounds, target: currentMapTarget }, setMapBounds] = useState({})
+  const [mapSearch, setMapSearch] = useState(null)
+  const onBounds = useCallback((bounds, initial = false, target) => {
     setMapBounds((previous) => {
       const viewport = sameBounds(previous.viewport, bounds) ? previous.viewport : bounds
-      const area = search && !sameBounds(previous.area, bounds) ? bounds : previous.area
-      const searchedRegion = search ? regionQuery : previous.searchedRegion
-      return viewport === previous.viewport && area === previous.area && searchedRegion === previous.searchedRegion
-        ? previous : { viewport, area, searchedRegion }
+      const initialBounds = initial && !sameBounds(previous.initialBounds, bounds) ? bounds : previous.initialBounds
+      const currentTarget = initial ? target : previous.target
+      return viewport === previous.viewport && initialBounds === previous.initialBounds && currentTarget === previous.target
+        ? previous : { viewport, initialBounds, target: currentTarget }
     })
   }, [])
-  const mapReady = searchedRegion === regionQuery
-  const canSearchHere = Boolean(mapReady && viewport && !sameBounds(viewport, area))
-  const canSearchExternal = hasKakaoMaps && (mode === 'list' || mapReady)
-  const external = useExternalPlaces(canSearchExternal, query, regionQuery, area)
+  const searchKey = JSON.stringify([query, mapTarget])
+  const mapReady = currentMapTarget === mapTarget
+  const localBounds = deviceLocation && mapReady ? initialBounds : undefined
+  const manualBounds = mapSearch?.key === searchKey ? mapSearch.bounds : undefined
+  const area = manualBounds ?? localBounds
+  const searchRegion = region || (area ? '' : defaultSearchRegion)
+  const regionQuery = searchRegion === allSearchRegions ? '' : [searchRegion, district].filter(Boolean).join(' ')
+  const canSearchHere = Boolean(mapReady && viewport && !sameBounds(viewport, area ?? initialBounds))
+  const external = useExternalPlaces(hasKakaoMaps, query, regionQuery, area)
   const registered = branches.filter((branch) =>
     (!normalizedQuery || [branch.name, branch.address].join(' ').toLowerCase().includes(normalizedQuery)) &&
-    matchesRegion(branch.address, region, district) &&
-    (!area || (branch.latitude != null && branch.longitude != null &&
-      branch.latitude >= area.south && branch.latitude <= area.north &&
-      branch.longitude >= area.west && branch.longitude <= area.east)))
-  const filtered = mergePlaces(registered, external.places.filter((place) => matchesRegion(place.address, region, district)))
-  const perPage = mode === 'map' ? 4 : 6
+    matchesRegion(branch.address, searchRegion, district) && withinBounds(branch, area))
+  const filtered = mergePlaces(registered, external.places.filter((place) =>
+    matchesRegion(place.address, searchRegion, district) && withinBounds(place, area)))
+  const perPage = 6
   const pageCount = Math.max(1, Math.ceil(filtered.length / perPage))
   const page = Math.min(pageCount, Math.max(1, Number.parseInt(params.get('page'), 10) || 1))
+  const visible = filtered.slice((page - 1) * perPage, page * perPage)
   const date = params.get('date') ?? ''
   const detailQuery = date ? '?' + new URLSearchParams({ date }) : ''
 
-  function applyFilters(event) {
-    event.preventDefault()
-    const form = new FormData(event.currentTarget)
-    navigate(searchPath(mode, params, {
-      q: query, region: form.get('region'), district: form.get('district'), page: null,
-    }), { scroll: false })
-  }
-
   function searchHere() {
-    onBounds(viewport, true, regionQuery)
-    navigate(searchPath(mode, params, { page: null }), { replace: true, scroll: false })
+    setMapSearch({ key: searchKey, bounds: viewport })
+    navigate(searchPath(params, { page: null }), { replace: true, scroll: false })
   }
 
-  return <>
-    <SearchHero mode={mode} params={params} />
-    <div className="container search-layout">
-      <form className="filters" key={String(params)} onSubmit={applyFilters}>
-        <RegionFields region={region} district={district} />
-        <button type="submit" className="button full"><Icon name="search" /> 검색하기</button>
-        <Link to={'/search/' + mode} className="reset-link">필터 초기화</Link>
-      </form>
-      <div className="result-area">
+  async function useCurrentLocation() {
+    const pageUrl = window.location.href
+    if (await locate() && window.location.href === pageUrl) {
+      setMapSearch(null)
+      navigate(searchPath(params, { q: query, region: null, district: null, page: null }), { replace: true, scroll: false })
+    }
+  }
+
+  return <div className="container search-layout">
+    <SearchHero compact params={params} />
+    <div className="map-results">
+      {hasKakaoMaps ? <KakaoBranchMap branches={filtered} query={detailQuery} onBounds={onBounds}
+        onSearchHere={canSearchHere ? searchHere : undefined} region={region} district={district}
+        deviceLocation={deviceLocation} target={mapTarget} onLocate={useCurrentLocation} locating={locating} />
+        : <section className="map-panel" aria-label={t('카카오맵')}><p className="map-empty">{t('지도에 연결하려면 카카오맵 JavaScript 키를 설정해 주세요.')}</p></section>}
+      <section className="result-area" aria-labelledby="search-results-title">
         <div className="result-toolbar">
-          <strong>공간 <em>{filtered.length}</em>개{external.loading && filtered.length > 0 && <small role="status"> · 검색 중</small>}</strong>
-          <div className="toggle">
-            <Link to={searchPath('map', params, { page: null })} className={mode === 'map' ? 'chosen' : ''}><Icon name="pin" size={16} /> 지도 보기</Link>
-            <Link to={searchPath('list', params, { page: null })} className={mode === 'list' ? 'chosen' : ''}><Icon name="list" size={16} /> 목록 보기</Link>
-          </div>
+          <h2 id="search-results-title">{t('검색 결과: {count}개', { count: filtered.length.toLocaleString(locale) })}</h2>
+          {external.loading && filtered.length > 0 && <small role="status">{t('검색 중')}</small>}
+          {!region && !manualBounds && <small>{t(localBounds ? '현재 위치 기준' : '서울 기준')}</small>}
+          {(query || region || manualBounds) && <Link to={searchPath(params, { q: null, region: null, district: null, page: null })}
+            className="reset-link" onClick={() => setMapSearch(null)}>{t('필터 초기화')}</Link>}
         </div>
-        <div className={mode === 'map' ? 'map-results' : ''}>
-          <div className="result-list">
-            {error && <Notice error>등록 지점을 불러오지 못했어요. {error}</Notice>}
-            {external.error && <Notice error>{external.error}</Notice>}
-            {filtered.slice((page - 1) * perPage, page * perPage).map((branch) => <BranchCard key={branch.id} branch={branch} horizontal query={detailQuery} />)}
-            {(loading || external.loading) && !filtered.length && <Notice>공간을 불러오는 중이에요.</Notice>}
-            {!filtered.length && !loading && !external.loading && !error && !external.error && (mode === 'list' || area) &&
-              <Empty title="검색 결과가 없어요.">지역이나 검색 조건을 바꿔 보세요.</Empty>}
-            {pageCount > 1 && <nav className="pagination" aria-label="검색 결과 페이지">{Array.from({ length: pageCount }, (_, index) =>
-              <Link key={index} to={searchPath(mode, params, { page: index + 1 })} aria-current={page === index + 1 ? 'page' : undefined}>{index + 1}</Link>)}</nav>}
-          </div>
-          {mode === 'map' && (hasKakaoMaps ? <KakaoBranchMap branches={filtered} query={detailQuery} onBounds={onBounds}
-            onSearchHere={canSearchHere ? searchHere : undefined} region={region} district={district} />
-            : <section className="map-panel" aria-label="카카오맵"><p className="map-empty">지도에 연결하려면 카카오맵 JavaScript 키를 설정해 주세요.</p></section>)}
+        <div className="result-list" key={JSON.stringify([searchKey, page, area])}>
+          {locationError && <Notice error>{locationError}</Notice>}
+          {error && <Notice error>{t('등록 지점을 불러오지 못했어요.')} {t(error)}</Notice>}
+          {external.error && <Notice error>{external.error}</Notice>}
+          <ResultGroup items={visible.filter((branch) => !branch.external)} detailQuery={detailQuery} />
+          <ResultGroup items={visible.filter((branch) => branch.external)} detailQuery={detailQuery} external />
+          {(loading || external.loading) && !filtered.length && <Notice>{t('공간을 불러오는 중이에요.')}</Notice>}
+          {!filtered.length && !loading && !external.loading && !error && !external.error &&
+            <Empty title={t('검색 결과가 없어요.')}>{t('지역이나 검색 조건을 바꿔 보세요.')}</Empty>}
         </div>
-      </div>
+        {pageCount > 1 && <nav className="pagination" aria-label={t('검색 결과 페이지')}>{Array.from({ length: pageCount }, (_, index) =>
+          <Link key={index} to={searchPath(params, { page: index + 1 })} aria-current={page === index + 1 ? 'page' : undefined}>{index + 1}</Link>)}</nav>}
+      </section>
     </div>
-  </>
+  </div>
 }

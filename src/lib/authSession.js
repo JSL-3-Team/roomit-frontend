@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { getCurrentMember } from '../api/roomit'
+import { getCurrentMember, updateCurrentMember, withdrawCurrentMember } from '../api/roomit'
 
 const storageKey = 'roomit-auth-v1'
 
@@ -28,8 +28,8 @@ export function useAuthSession() {
     const endSession = () => setSession((current) => current === session ? null : current)
     const timeout = window.setTimeout(endSession, session.expiresAt - Date.now())
     getCurrentMember(session.accessToken, controller.signal)
-      .then((member) => {
-        if (!controller.signal.aborted) setProfile({ session, member, unavailable: !member })
+      .then(({ member, canManageProfile }) => {
+        if (!controller.signal.aborted) setProfile({ session, member, canManageProfile, unavailable: !member })
       })
       .catch((error) => {
         if (controller.signal.aborted) return
@@ -62,15 +62,28 @@ export function useAuthSession() {
     setProfileRequest((request) => request + 1)
   }
 
+  async function updateMemberProfile(fields) {
+    const member = await updateCurrentMember(fields, session.accessToken)
+    setProfile((current) => current?.session === session ? { ...current, member } : current)
+  }
+
+  async function withdrawMember(currentPassword) {
+    await withdrawCurrentMember({ currentPassword }, session.accessToken)
+    setSession((current) => current === session ? null : current)
+  }
+
   const currentProfile = session && profile?.session === session ? profile : null
   const memberProfile = currentProfile?.member
   return {
-    memberName: session?.name,
+    memberName: memberProfile?.name ?? session?.name,
     memberId: memberProfile?.id ?? session?.memberId,
     memberProfile,
+    canManageProfile: Boolean(currentProfile?.canManageProfile),
     retryMemberProfile,
+    updateMemberProfile,
+    withdrawMember,
     accessToken: session?.accessToken,
-    canRegisterBranch: memberProfile?.role === 'ADMIN',
+    isAdmin: memberProfile?.role === 'ADMIN',
     checkingRole: Boolean(session && !currentProfile),
     roleUnavailable: Boolean(currentProfile?.unavailable),
     login,
