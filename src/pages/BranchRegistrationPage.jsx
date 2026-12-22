@@ -3,6 +3,7 @@ import { useCallback, useState } from 'react'
 import { branchCoordinates } from '../api/kakaoMaps'
 import { createBranch, getBranch, updateBranch, uploadBranchImages } from '../api/roomit'
 import AdminOnly from '../components/AdminOnly'
+import BranchAdminForm from '../components/BranchAdminForm'
 import BranchOperations from '../components/BranchOperations'
 import BranchAddressSearch from '../components/BranchAddressSearch'
 import BranchImagesField from '../components/BranchImagesField'
@@ -97,7 +98,6 @@ function BranchForm({ auth, branch }) {
       phoneNumber: fields.get('phoneNumber').trim() || null,
       reservationUrl: fields.get('reservationUrl').trim() || null,
     }
-
     setFeedback(null)
     setBusy(true)
     try {
@@ -173,17 +173,16 @@ function BranchEditor({ id, auth }) {
   if (error) return <Notice error>{error}</Notice>
   const branch = branches[0]
   if (!branch) return <Empty title={t('지점을 찾을 수 없어요.')} />
-  return <div className="admin-branch-grid">
-    <div className="admin-operations">
-      <section className="panel">
-        <div className="section-head"><h2>{t('지점 정보')}</h2><Link to={'/branches/' + id} className="button small secondary">{t('상세 보기')}</Link></div>
-        <BranchForm auth={auth} branch={branch} />
-      </section>
-      <section className="panel">
-        <h2>{t('지점 사진')}</h2>
-        <BranchImagesForm branch={branch} accessToken={auth.accessToken} />
-      </section>
-    </div>
+  return <div className="admin-operations">
+    <section className="panel">
+      <div className="section-head"><h2>{t('지점 정보')}</h2><Link to={'/branches/' + id} className="button small secondary">{t('상세 보기')}</Link></div>
+      <BranchForm auth={auth} branch={branch} />
+    </section>
+    <BranchAdminForm branch={branch} accessToken={auth.accessToken} />
+    <section className="panel">
+      <h2>{t('지점 사진')}</h2>
+      <BranchImagesForm branch={branch} accessToken={auth.accessToken} />
+    </section>
     <BranchOperations id={id} accessToken={auth.accessToken} />
   </div>
 }
@@ -214,7 +213,7 @@ export function AdminBranchesPage({ auth }) {
 export default function BranchRegistrationPage({ auth, id }) {
   const { t } = useLanguage()
   const path = id ? '/branches/' + id + '/edit' : '/branches/new'
-  return <div className="container page">
+  return <div className={'container page' + (id ? ' admin-branch-editor' : '')}>
     <Link className="back-link" to="/admin/branches">{t('← 지점 관리')}</Link>
     <h1>{id ? t('지점 수정') : t('지점 등록')}</h1>
     <AdminOnly auth={auth} returnTo={path} {...branchAccessMessages}>

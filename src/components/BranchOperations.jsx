@@ -160,8 +160,8 @@ function HoursManager({ id, accessToken }) {
 }
 
 export default function BranchOperations({ id, accessToken }) {
-  return <div className="admin-operations">
+  return <>
     <SpaceManager id={id} accessToken={accessToken} />
     <HoursManager id={id} accessToken={accessToken} />
-  </div>
+  </>
 }

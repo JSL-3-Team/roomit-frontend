@@ -22,7 +22,17 @@ const branchPath = (id) => '/branches/' + encodeURIComponent(id)
 const spacePath = (id) => '/spaces/' + encodeURIComponent(id)
 export const getBranch = (id, signal) => api(branchPath(id), { signal })
 export const createBranch = (body, accessToken) => api('/branches', { body, accessToken })
-export const updateBranch = (id, body, accessToken) => api(branchPath(id), { method: 'PUT', body, accessToken })
+export async function updateBranch(id, body, accessToken) {
+  const path = '/admin' + branchPath(id)
+  const saved = await api(path, { method: 'PUT', body, accessToken })
+  if (saved.status === body.status) return saved
+  const updated = await api(path + '/status', { method: 'PATCH', body: { status: body.status }, accessToken })
+  return { ...saved, status: updated.status }
+}
+export const updateBranchAdmin = (id, branchAdminMemberId, accessToken) =>
+  api('/admin' + branchPath(id) + '/admin-member', {
+    method: 'PATCH', body: { branchAdminMemberId }, accessToken,
+  })
 export function uploadBranchImages(id, files, accessToken) {
   const body = new FormData()
   for (const file of files) body.append('files', file)
@@ -61,6 +71,11 @@ const adminPaymentsPath = '/admin/payments'
 export const listAdminPayments = (reservationIds, accessToken, signal) =>
   api(adminPaymentsPath + '?' + new URLSearchParams({ reservationIds: reservationIds.join(',') }), { accessToken, signal })
 export const cancelAdminPayment = (body, accessToken) => api(adminPaymentsPath + '/cancel', { body, accessToken })
+const adminMembersPath = '/admin/members'
+export const searchAdminMembersByEmail = (keyword, page, accessToken) =>
+  api(adminMembersPath + '?' + new URLSearchParams({ field: 'EMAIL', keyword, page }), { accessToken })
+export const getAdminMember = (id, accessToken, signal) =>
+  api(adminMembersPath + '/' + encodeURIComponent(id), { accessToken, signal })
 export const sendEmailCode = (email) => api('/member/email/send', { body: { email } })
 export const verifyEmailCode = (email, code) => api('/member/email/verify', { body: { email, code } })
 export const signUp = (body) => api('/member/signup', { body })

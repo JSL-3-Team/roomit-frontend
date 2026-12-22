@@ -103,7 +103,7 @@ em { font-style: normal; color: var(--blue-dark); }
 .popular { padding-block: 32px 53px; }
 .section-head { display: flex; align-items: center; justify-content: space-between; gap: 15px; margin-bottom: 18px; }
 .section-head p { color: var(--muted); margin: 4px 0 0 16px; font-size: .91rem; }
-.admin-branch-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+.admin-branch-editor { max-width: 760px; }
 .admin-operations, .admin-branch-list, .admin-space-list { display: grid; gap: 12px; }
 .admin-branch-list, .admin-space-list { padding: 0; list-style: none; }
 .admin-branch-list li, .admin-space-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
@@ -111,6 +111,16 @@ em { font-style: normal; color: var(--blue-dark); }
 .admin-branch-list p { margin: 4px 0 8px; color: var(--muted); }
 .admin-space-list li { padding: 9px 0; border-bottom: 1px solid var(--line); }
 .admin-space-list small { display: block; color: var(--muted); }
+.branch-admin-panel > form label { margin-bottom: 8px; }
+.branch-admin-search { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.branch-admin-panel > .notice, .branch-admin-assignment { margin-top: 16px; }
+.admin-member-results { margin: 8px 0 0; padding: 0; list-style: none; }
+.admin-member-results li, .branch-admin-selection { display: flex; align-items: center; justify-content: space-between; gap: 12px; overflow-wrap: anywhere; }
+.admin-member-results li { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.admin-member-results small { display: block; color: var(--muted); }
+.branch-admin-selection { margin-bottom: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 9px; }
+.branch-admin-selection p { margin-top: 4px; color: var(--muted); }
+.branch-admin-assignment .notice { margin-bottom: 12px; }
 .branch-address-search { margin-bottom: 14px; }
 .branch-images-field { margin-bottom: 16px; }
 .branch-images-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 10px; margin: 10px 0 0; padding: 0; list-style: none; }
@@ -259,7 +269,6 @@ em { font-style: normal; color: var(--blue-dark); }
 
 @media (max-width: 1070px) {
   .container { width: calc(100% - 38px); }
-  .admin-branch-grid { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 860px) {
   .header-inner { min-height: 58px; flex-wrap: wrap; gap: 9px; padding-top: 10px; }
