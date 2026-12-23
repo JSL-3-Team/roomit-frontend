@@ -1,6 +1,6 @@
 import Layout from './components/Layout'
 import { useLanguage } from './i18n/language'
-import { Empty, Link } from './components/ui'
+import { Empty, Link, Notice } from './components/ui'
 import { useAuthSession } from './lib/authSession'
 import { useLocation } from './lib/navigation'
 import AdminReservationsPage from './pages/AdminReservationsPage'
@@ -37,5 +37,10 @@ export default function App() {
   const { t } = useLanguage()
   const { path, params } = useLocation()
   const auth = useAuthSession()
-  return <Layout path={path} signedIn={Boolean(auth.memberName)} isAdmin={auth.isAdmin} onLogout={auth.logout}>{screen(path, params, auth, t)}</Layout>
+  return <Layout path={path} signedIn={Boolean(auth.memberName)} isAdmin={auth.isAdmin}
+    restoring={auth.restoring} logoutStatus={auth.logoutStatus} onLogout={auth.logout}>
+    {auth.restoring
+      ? <div className="container page"><Notice>로그인 상태를 확인하고 있어요.</Notice></div>
+      : screen(path, params, auth, t)}
+  </Layout>
 }

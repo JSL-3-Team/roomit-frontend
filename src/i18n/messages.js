@@ -13,6 +13,8 @@ export default {
   "지점 관리": ["店舗管理", "Manage locations"],
   "예약 관리": ["予約管理", "Manage bookings"],
   "로그아웃": ["ログアウト", "Sign out"],
+  "로그인 상태를 확인하고 있어요.": ["ログイン状態を確認しています。", "Checking your sign-in status…"],
+  "로그아웃할 수 없어요. 다시 시도해 주세요.": ["ログアウトできませんでした。もう一度お試しください。", "Could not sign out. Please try again."],
   "로그인": ["ログイン", "Sign in"],
   "회원가입": ["新規登録", "Sign up"],
   "공간 대여 · 예약 서비스": ["レンタルスペース予約サービス", "Space rentals and bookings"],

@@ -1,14 +1,31 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
-import { getCurrentMember, updateCurrentMember, withdrawCurrentMember } from '../api/roomit'
+import { getCurrentMember, logoutMember, restoreMemberSession, updateCurrentMember, withdrawCurrentMember } from '../api/roomit'
 import { getMemberSession, setMemberSession, subscribeToMemberSession } from './memberSession'
 
 export function useAuthSession() {
   const session = useSyncExternalStore(subscribeToMemberSession, getMemberSession)
   const [profile, setProfile] = useState(null)
-  const [profileRequest, setProfileRequest] = useState(0)
+  const [restoring, setRestoring] = useState(() => !getMemberSession())
+  const [logoutStatus, setLogoutStatus] = useState(null)
+  const currentProfile = session && profile?.session === session ? profile : null
 
   useEffect(() => {
-    if (!session) return
+    if (!restoring) return
+
+    let active = true
+    restoreMemberSession().then((restored) => {
+      if (!active) return
+      if (restored && !getMemberSession()) {
+        setProfile({ ...restored.profile, session: restored.session })
+        setMemberSession(restored.session)
+      }
+      setRestoring(false)
+    })
+    return () => { active = false }
+  }, [restoring])
+
+  useEffect(() => {
+    if (!session || currentProfile) return
 
     const controller = new AbortController()
     getCurrentMember(session.accessToken, controller.signal)
@@ -19,7 +36,7 @@ export function useAuthSession() {
         if (!controller.signal.aborted && getMemberSession() === session) setProfile({ session, unavailable: true })
       })
     return () => controller.abort()
-  }, [session, profileRequest])
+  }, [session, currentProfile])
 
   function login(result) {
     const { accessToken, expiresIn, name, id } = result ?? {}
@@ -29,13 +46,18 @@ export function useAuthSession() {
     setMemberSession({ accessToken, name, memberId: id, expiresAt: Date.now() + expiresIn * 1000 })
   }
 
-  function logout() {
-    setMemberSession(null)
+  async function logout() {
+    setLogoutStatus('pending')
+    try {
+      await logoutMember()
+      setLogoutStatus(null)
+    } catch {
+      setLogoutStatus('failed')
+    }
   }
 
   function retryMemberProfile() {
     setProfile(null)
-    setProfileRequest((request) => request + 1)
   }
 
   async function updateMemberProfile(fields) {
@@ -48,9 +70,10 @@ export function useAuthSession() {
     if (getMemberSession() === session) setMemberSession(null)
   }
 
-  const currentProfile = session && profile?.session === session ? profile : null
   const memberProfile = currentProfile?.member
   return {
+    restoring,
+    logoutStatus,
     memberName: memberProfile?.name ?? session?.name,
     memberId: memberProfile?.id ?? session?.memberId,
     memberProfile,

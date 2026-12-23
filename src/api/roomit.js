@@ -19,31 +19,71 @@ async function request(path, { body, method = body === undefined ? 'GET' : 'POST
   return payload.data
 }
 
+const refreshPath = '/member/refresh'
+const refreshHeaders = { 'X-Requested-With': 'XMLHttpRequest' }
 let refreshInFlight
+let restoreAttempt
+let logoutInFlight
+
+async function requestSessionCredentials(signal) {
+  const data = await request(refreshPath, { method: 'POST', headers: refreshHeaders, signal })
+  const { accessToken, expiresIn } = data ?? {}
+  if (typeof accessToken !== 'string' || !accessToken || !Number.isFinite(expiresIn) || expiresIn <= 0) {
+    throw new Error('토큰 갱신 응답을 확인할 수 없어요. 다시 시도해 주세요.')
+  }
+  return { accessToken, expiresAt: Date.now() + expiresIn * 1000 }
+}
 
 function refreshSession(session, rejectedToken) {
   const credentials = getSessionCredentials(session)
-  if (!credentials) return null
+  if (!credentials || logoutInFlight) return null
   if (credentials.accessToken !== rejectedToken && credentials.expiresAt > Date.now()) return credentials
   if (refreshInFlight?.session === session) return refreshInFlight.promise
 
-  const promise = request('/member/refresh', {
-    method: 'POST',
-    headers: { 'X-Requested-With': 'XMLHttpRequest' },
-  }).then((data) => {
-    const { accessToken, expiresIn } = data ?? {}
-    if (typeof accessToken !== 'string' || !accessToken || !Number.isFinite(expiresIn) || expiresIn <= 0) {
-      throw new Error('토큰 갱신 응답을 확인할 수 없어요. 다시 시도해 주세요.')
-    }
-    return updateSessionCredentials(session, accessToken, Date.now() + expiresIn * 1000)
+  const promise = requestSessionCredentials().then(({ accessToken, expiresAt }) => {
+    return updateSessionCredentials(session, accessToken, expiresAt)
   }).catch((error) => {
-    if ((error.status === 401 || error.status === 403) && getMemberSession() === session) setMemberSession(null)
+    if (!logoutInFlight && (error.status === 401 || error.status === 403) && getMemberSession() === session) setMemberSession(null)
     throw error
   }).finally(() => {
     if (refreshInFlight?.promise === promise) refreshInFlight = undefined
   })
   refreshInFlight = { session, promise }
   return promise
+}
+
+export function restoreMemberSession() {
+  if (!restoreAttempt) {
+    const signal = AbortSignal.timeout(10_000)
+    restoreAttempt = requestSessionCredentials(signal).then(async (credentials) => {
+      const profile = await requestCurrentMember(request, credentials.accessToken, signal)
+      if (!profile.member?.name || profile.member.id == null) return null
+      const session = { ...credentials, name: profile.member.name, memberId: profile.member.id }
+      return { session, profile }
+    }).catch(() => null).finally(() => {
+      restoreAttempt = undefined
+    })
+  }
+  return restoreAttempt
+}
+
+export function logoutMember() {
+  const session = getMemberSession()
+  if (!session) return
+
+  logoutInFlight ??= Promise.resolve(refreshInFlight?.promise).catch(() => undefined).then(async () => {
+    const credentials = getSessionCredentials(session)
+    if (!credentials) return
+    await request(refreshPath, {
+      method: 'DELETE',
+      headers: refreshHeaders,
+      accessToken: credentials.expiresAt > Date.now() ? credentials.accessToken : undefined,
+    })
+    if (getMemberSession() === session) setMemberSession(null)
+  }).finally(() => {
+    logoutInFlight = undefined
+  })
+  return logoutInFlight
 }
 
 export async function api(path, options = {}) {
@@ -60,7 +100,7 @@ export async function api(path, options = {}) {
   const renewAndRequest = async () => {
     const renewed = await refreshSession(session, credentials.accessToken)
     signal?.throwIfAborted()
-    if (!renewed || getMemberSession() !== session) {
+    if (!renewed || logoutInFlight || getMemberSession() !== session) {
       throw new DOMException('The member session changed.', 'AbortError')
     }
     return request(path, { ...options, accessToken: renewed.accessToken })
@@ -139,13 +179,14 @@ export const verifyEmailCode = (email, code) => api('/member/email/verify', { bo
 export const signUp = (body) => api('/member/signup', { body })
 export const login = (body) => api('/member/login', { body })
 const profilePath = '/user/member/profile'
-export async function getCurrentMember(accessToken, signal) {
+async function requestCurrentMember(send, accessToken, signal) {
   try {
-    return { member: await api(profilePath, { accessToken, signal }), canManageProfile: true }
+    return { member: await send(profilePath, { accessToken, signal }), canManageProfile: true }
   } catch (error) {
     if (error.status !== 404 && error.status !== 405) throw error
-    return { member: await api('/member/me', { accessToken, signal }), canManageProfile: false }
+    return { member: await send('/member/me', { accessToken, signal }), canManageProfile: false }
   }
 }
+export const getCurrentMember = (accessToken, signal) => requestCurrentMember(api, accessToken, signal)
 export const updateCurrentMember = (body, accessToken) => api(profilePath, { method: 'PATCH', body, accessToken })
 export const withdrawCurrentMember = (body, accessToken) => api(profilePath, { method: 'DELETE', body, accessToken })
