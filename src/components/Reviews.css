@@ -1,0 +1,27 @@
+.review-section {
+  display: grid;
+  justify-items: start;
+  gap: 14px;
+}
+.review-section > * { max-width: 100%; }
+.review-section > .notice,
+.review-section > .review-heading,
+.review-section > form,
+.review-section > .review-list { width: 100%; }
+.branch-reviews { margin-top: 28px; }
+.branch-reviews .notice a { color: var(--blue-dark); text-decoration: underline; }
+.review-heading,
+.review-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px 12px;
+  flex-wrap: wrap;
+}
+.review-heading { justify-content: space-between; }
+.review-heading time { color: var(--muted); font-size: .85rem; }
+.review-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.review-list li { padding: 14px 0; border-bottom: 1px solid var(--line); }
+.review-comment { margin-top: 6px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.reservation-review { grid-column: 1 / -1; }
+.reservation-review > div:not(.review-actions) { width: 100%; }
+.reservation-review > h3 { margin-bottom: 0; }
