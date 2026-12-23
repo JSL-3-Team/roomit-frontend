@@ -4,6 +4,7 @@ import { navigate } from '../lib/navigation'
 import BranchPhoto from './BranchPhoto'
 import CancelBooking from './CancelBooking'
 import Pagination from './Pagination'
+import ReservationReview from './ReservationReview'
 import ReservationSummary from './ReservationSummary'
 import { Icon, Link, Notice, Status } from './ui'
 import { dateLabel, hoursLabel, won } from '../lib/format'
@@ -51,6 +52,7 @@ function HistoryDetail({ item, path, payments, status, now, accessToken, reload,
       </div>}
       <Link className="back-link account-back" to={path}><Icon name="arrow" size={15} /> {t(payments ? '결제 내역 보기' : '예약 내역 보기')}</Link>
     </section>
+    {!payments && status === 'COMPLETED' && <ReservationReview booking={booking} accessToken={accessToken} now={now} />}
   </div>
 }
 

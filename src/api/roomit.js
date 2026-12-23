@@ -119,7 +119,7 @@ export const listBranches = (signal) => api('/branches', { signal })
 const branchPath = (id) => '/branches/' + encodeURIComponent(id)
 const spacePath = (id) => '/spaces/' + encodeURIComponent(id)
 export const getBranch = (id, signal) => api(branchPath(id), { signal })
-export const createBranch = (body, accessToken) => api('/branches', { body, accessToken })
+export const createBranch = (body, accessToken) => api('/admin/branches', { body, accessToken })
 export async function updateBranch(id, body, accessToken) {
   const path = '/admin' + branchPath(id)
   const saved = await api(path, { method: 'PUT', body, accessToken })
@@ -138,10 +138,10 @@ export function uploadBranchImages(id, files, accessToken) {
 }
 export const listSpaces = (id, signal) => api(branchPath(id) + '/spaces', { signal })
 export const getSpace = (id, signal) => api(spacePath(id), { signal })
-export const createSpace = (id, body, accessToken) => api(branchPath(id) + '/spaces', { body, accessToken })
-export const updateSpace = (id, body, accessToken) => api(spacePath(id), { method: 'PUT', body, accessToken })
+export const createSpace = (id, body, accessToken) => api('/admin' + branchPath(id) + '/spaces', { body, accessToken })
+export const updateSpace = (id, body, accessToken) => api('/admin' + spacePath(id), { method: 'PUT', body, accessToken })
 export const getOperatingHours = (id, signal) => api(branchPath(id) + '/operating-hours', { signal })
-export const saveOperatingHours = (id, body, accessToken) => api(branchPath(id) + '/operating-hours', { method: 'PUT', body, accessToken })
+export const saveOperatingHours = (id, body, accessToken) => api('/branch-admin' + branchPath(id) + '/operating-hours', { method: 'PUT', body, accessToken })
 export const getAvailability = (id, date, signal) => api('/space/availability/' + encodeURIComponent(id) + '?' + new URLSearchParams({ date }), { signal })
 const reservationsPath = '/user/reservations'
 export const createReservation = (body, accessToken) => api(reservationsPath, { body, accessToken })
@@ -151,6 +151,24 @@ export const getReservation = (id, accessToken, signal) =>
   api(reservationsPath + '/' + encodeURIComponent(id), { accessToken, signal })
 export const cancelReservation = (id, accessToken) =>
   api(reservationsPath + '/' + encodeURIComponent(id) + '/cancel', { method: 'POST', accessToken })
+const reviewsPath = '/user/reviews'
+const branchReviewsPath = (id) => '/user' + branchPath(id) + '/reviews'
+export const getBranchReviewSummary = (id, accessToken, signal) =>
+  api(branchReviewsPath(id) + '/summary', { accessToken, signal })
+export const listBranchReviews = (id, page, accessToken, signal) =>
+  api(branchReviewsPath(id) + '?' + new URLSearchParams({ page, size: 5 }), { accessToken, signal })
+export async function findReservationReview(reservationId, accessToken, signal) {
+  for (let page = 0; ; page++) {
+    const result = await api(reviewsPath + '?' + new URLSearchParams({ page, size: 50 }), { accessToken, signal })
+    const review = result.content.find((item) => String(item.reservationId) === String(reservationId))
+    if (review || !result.hasNext) return review ?? null
+  }
+}
+export const createReview = (body, accessToken) => api(reviewsPath, { body, accessToken })
+export const updateReview = (id, body, accessToken) =>
+  api(reviewsPath + '/' + encodeURIComponent(id), { method: 'PATCH', body, accessToken })
+export const deleteReview = (id, accessToken) =>
+  api(reviewsPath + '/' + encodeURIComponent(id), { method: 'DELETE', accessToken })
 const adminReservationsPath = '/admin/reservations'
 export function listAdminReservations(accessToken, { page, size, sort, memberId }, signal) {
   const params = new URLSearchParams({ page, size, sort })

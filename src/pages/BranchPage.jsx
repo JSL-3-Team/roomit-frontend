@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { listSpaces } from '../api/roomit'
 import BookingPanel from '../components/BookingPanel'
 import BranchPhoto from '../components/BranchPhoto'
+import BranchReviews from '../components/BranchReviews'
 import { Empty, Icon, Link, Notice } from '../components/ui'
 import { useBranches } from '../data/useBranches'
 import { won } from '../lib/format'
@@ -16,6 +17,8 @@ function BranchDetails({ branch, params, auth }) {
   const rooms = inventory?.rooms ?? []
   const fullAddress = [branch.address, branch.addressDetail].filter(Boolean).join(' ')
   const reservationUrl = /^https?:\/\//i.test(branch.reservationUrl ?? '') ? branch.reservationUrl : null
+  const detailPath = '/branches/' + encodeURIComponent(branch.id) + (params.size ? '?' + params : '')
+  const loginPath = '/login?' + new URLSearchParams({ returnTo: detailPath })
 
   useEffect(() => {
     if (!managedOpen) return
@@ -46,6 +49,8 @@ function BranchDetails({ branch, params, auth }) {
         <div className="detail-meta"><span><Icon name="pin" /> {fullAddress}</span>
           {branch.phoneNumber && <a href={'tel:' + branch.phoneNumber}><Icon name="phone" /> {branch.phoneNumber}</a>}
         </div>
+        {!branch.external && <BranchReviews key={auth.accessToken} branchId={branch.id}
+          accessToken={auth.accessToken} loginPath={loginPath} />}
       </section>
       {rooms.length ? <BookingPanel branch={{ ...branch, rooms }} initialDate={params.get('date')} auth={auth} />
         : <aside className="panel"><h2>{t('이용 안내')}</h2>
