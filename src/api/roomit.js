@@ -1,10 +1,12 @@
-export async function api(path, { body, method = body === undefined ? 'GET' : 'POST', signal, accessToken } = {}) {
-  const headers = new Headers()
+import { getMemberSession, getSessionCredentials, setMemberSession, updateSessionCredentials } from '../lib/memberSession.js'
+
+async function request(path, { body, method = body === undefined ? 'GET' : 'POST', signal, accessToken, headers: extraHeaders } = {}) {
+  const headers = new Headers(extraHeaders)
   const multipart = body instanceof FormData
   if (body !== undefined && !multipart) headers.set('Content-Type', 'application/json')
   if (accessToken) headers.set('Authorization', `Bearer ${accessToken}`)
   const response = await fetch('/api' + path, {
-    method, signal, headers,
+    method, signal, headers, credentials: 'same-origin',
     body: multipart ? body : body === undefined ? undefined : JSON.stringify(body),
   })
   if (response.status === 204) return null
@@ -15,6 +17,62 @@ export async function api(path, { body, method = body === undefined ? 'GET' : 'P
     throw error
   }
   return payload.data
+}
+
+let refreshInFlight
+
+function refreshSession(session, rejectedToken) {
+  const credentials = getSessionCredentials(session)
+  if (!credentials) return null
+  if (credentials.accessToken !== rejectedToken && credentials.expiresAt > Date.now()) return credentials
+  if (refreshInFlight?.session === session) return refreshInFlight.promise
+
+  const promise = request('/member/refresh', {
+    method: 'POST',
+    headers: { 'X-Requested-With': 'XMLHttpRequest' },
+  }).then((data) => {
+    const { accessToken, expiresIn } = data ?? {}
+    if (typeof accessToken !== 'string' || !accessToken || !Number.isFinite(expiresIn) || expiresIn <= 0) {
+      throw new Error('토큰 갱신 응답을 확인할 수 없어요. 다시 시도해 주세요.')
+    }
+    return updateSessionCredentials(session, accessToken, Date.now() + expiresIn * 1000)
+  }).catch((error) => {
+    if ((error.status === 401 || error.status === 403) && getMemberSession() === session) setMemberSession(null)
+    throw error
+  }).finally(() => {
+    if (refreshInFlight?.promise === promise) refreshInFlight = undefined
+  })
+  refreshInFlight = { session, promise }
+  return promise
+}
+
+export async function api(path, options = {}) {
+  if (!options.accessToken) return request(path, options)
+
+  const session = getMemberSession()
+  if (options.accessToken !== session?.accessToken) {
+    throw new DOMException('The member session changed.', 'AbortError')
+  }
+
+  const { signal } = options
+  signal?.throwIfAborted()
+  const credentials = getSessionCredentials(session)
+  const renewAndRequest = async () => {
+    const renewed = await refreshSession(session, credentials.accessToken)
+    signal?.throwIfAborted()
+    if (!renewed || getMemberSession() !== session) {
+      throw new DOMException('The member session changed.', 'AbortError')
+    }
+    return request(path, { ...options, accessToken: renewed.accessToken })
+  }
+
+  if (credentials.expiresAt <= Date.now()) return renewAndRequest()
+  try {
+    return await request(path, { ...options, accessToken: credentials.accessToken })
+  } catch (error) {
+    if (error.status !== 401 || signal?.aborted || getMemberSession() !== session) throw error
+    return renewAndRequest()
+  }
 }
 
 export const listBranches = (signal) => api('/branches', { signal })
