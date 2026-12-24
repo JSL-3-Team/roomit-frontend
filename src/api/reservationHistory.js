@@ -1,4 +1,4 @@
-import { getBranch, getReservation, getSpace, listAdminPayments, listAdminReservations, listReservations } from './roomit'
+import { getBranch, getReservation, getSpace, listAdminPayments, listAdminReservations, listManagedReservations, listReservations } from './roomit'
 import { reservationStatus } from '../lib/booking'
 import { getBranchPhotos } from '../lib/branchPhotos'
 
@@ -43,6 +43,34 @@ export async function loadAdminReservations(accessToken, query, signal) {
 
   const byReservation = new Map(payments.map((payment) => [String(payment.reservationId), payment]))
   return { ...result, items: bookings.map((item) => ({ ...item, payment: byReservation.get(String(item.id)) ?? null })) }
+}
+
+// 서버에 결제 상태 필터가 없어 전체 예약을 순회하며 환불할 수 있는(결제 완료) 예약만 모은다.
+export async function loadAdminRefunds(accessToken, { page, size, sort, memberId }, signal) {
+  const refundable = []
+  for (let index = 0; ; index++) {
+    const result = await listAdminReservations(accessToken, { page: index, size: 50, sort, memberId }, signal)
+    if (result.content.length) {
+      const payments = await listAdminPayments(result.content.map((item) => item.id), accessToken, signal)
+      const byReservation = new Map(payments.filter((payment) => payment.status === 'DONE')
+        .map((payment) => [String(payment.reservationId), payment]))
+      for (const item of result.content) {
+        const payment = byReservation.get(String(item.id))
+        if (payment) refundable.push({ ...item, payment })
+      }
+    }
+    if (!result.hasNext || !result.content.length) break
+  }
+  return {
+    totalElements: refundable.length, totalPages: Math.ceil(refundable.length / size),
+    items: await withSpaces(refundable.slice(page * size, (page + 1) * size), signal),
+  }
+}
+
+export async function loadManagedReservations(accessToken, query, signal) {
+  const result = await listManagedReservations(accessToken, query, signal)
+  const items = await withSpaces(result.content.map(({ reservation, payment }) => ({ ...reservation, payment })), signal)
+  return { ...result, items }
 }
 
 export async function loadPaymentBookings(payments, accessToken, signal) {

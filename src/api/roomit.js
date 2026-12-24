@@ -124,13 +124,19 @@ export async function updateBranch(id, body, accessToken) {
   const path = '/admin' + branchPath(id)
   const saved = await api(path, { method: 'PUT', body, accessToken })
   if (saved.status === body.status) return saved
-  const updated = await api(path + '/status', { method: 'PATCH', body: { status: body.status }, accessToken })
+  const updated = await updateBranchStatus(id, body.status, accessToken)
   return { ...saved, status: updated.status }
 }
-export const updateBranchAdmin = (id, branchAdminMemberId, accessToken) =>
-  api('/admin' + branchPath(id) + '/admin-member', {
+export const updateBranchStatus = (id, status, accessToken) =>
+  api('/admin' + branchPath(id) + '/status', { method: 'PATCH', body: { status }, accessToken })
+export async function updateBranchAdmin(id, branchAdminMemberId, accessToken) {
+  const saved = await api('/admin' + branchPath(id) + '/admin-member', {
     method: 'PATCH', body: { branchAdminMemberId }, accessToken,
   })
+  if (saved !== null && saved?.branchAdminMemberId !== branchAdminMemberId) {
+    throw new Error('지점 관리자 지정 결과를 서버 응답에서 확인할 수 없어요.')
+  }
+}
 export function uploadBranchImages(id, files, accessToken) {
   const body = new FormData()
   for (const file of files) body.append('files', file)
@@ -138,13 +144,22 @@ export function uploadBranchImages(id, files, accessToken) {
 }
 export const listSpaces = (id, signal) => api(branchPath(id) + '/spaces', { signal })
 export const getSpace = (id, signal) => api(spacePath(id), { signal })
-export const createSpace = (id, body, accessToken) => api('/admin' + branchPath(id) + '/spaces', { body, accessToken })
-export const updateSpace = (id, body, accessToken) => api('/admin' + spacePath(id), { method: 'PUT', body, accessToken })
+// 전체 관리자와 지점 관리자는 공간을 저장하는 주소가 다르다.
+export const createSpace = (branchId, body, { isAdmin, accessToken }) =>
+  api((isAdmin ? '/admin' : '/branch-admin') + branchPath(branchId) + '/spaces', { body, accessToken })
+export const updateSpace = (branchId, id, body, { isAdmin, accessToken }) =>
+  api(isAdmin ? '/admin' + spacePath(id) : '/branch-admin' + branchPath(branchId) + spacePath(id), { method: 'PUT', body, accessToken })
 export const getOperatingHours = (id, signal) => api(branchPath(id) + '/operating-hours', { signal })
 export const saveOperatingHours = (id, body, accessToken) => api('/branch-admin' + branchPath(id) + '/operating-hours', { method: 'PUT', body, accessToken })
+export const listHolidays = (id, range, signal) => api(branchPath(id) + '/holidays?' + new URLSearchParams(range), { signal })
+export const createHoliday = (id, body, accessToken) => api('/branch-admin' + branchPath(id) + '/holidays', { body, accessToken })
+export const deleteHoliday = (id, holidayId, accessToken) =>
+  api('/branch-admin' + branchPath(id) + '/holidays/' + encodeURIComponent(holidayId), { method: 'DELETE', accessToken })
 export const getAvailability = (id, date, signal) => api('/space/availability/' + encodeURIComponent(id) + '?' + new URLSearchParams({ date }), { signal })
 const reservationsPath = '/user/reservations'
 export const createReservation = (body, accessToken) => api(reservationsPath, { body, accessToken })
+export const requestReservationApproval = (body, accessToken) =>
+  api(reservationsPath + '/approval-requests', { body, accessToken })
 export const listReservations = (accessToken, { page, size, sort }, signal) =>
   api(reservationsPath + '?' + new URLSearchParams({ page, size, sort }), { accessToken, signal })
 export const getReservation = (id, accessToken, signal) =>
@@ -177,6 +192,16 @@ export function listAdminReservations(accessToken, { page, size, sort, memberId 
 }
 export const cancelAdminReservation = (id, accessToken) =>
   api(adminReservationsPath + '/' + encodeURIComponent(id) + '/cancel', { method: 'POST', accessToken })
+const managedReservationsPath = '/branch-admin/reservations'
+export const listManagedReservations = (accessToken, { page, size, sort, tab, memberId }, signal) => {
+  const params = new URLSearchParams({ page, size, sort, tab })
+  if (memberId) params.set('memberId', memberId)
+  return api(managedReservationsPath + '?' + params, { accessToken, signal })
+}
+export const approveManagedReservation = (id, accessToken) =>
+  api(managedReservationsPath + '/' + encodeURIComponent(id) + '/approve', { method: 'POST', accessToken })
+export const refundManagedReservation = (id, body, accessToken) =>
+  api(managedReservationsPath + '/' + encodeURIComponent(id) + '/refund', { body, accessToken })
 const paymentsPath = '/user/payments'
 export const listPayments = (accessToken, signal) => api(paymentsPath, { accessToken, signal })
 export const preparePayment = (body, accessToken) => api(paymentsPath + '/prepare', { body, accessToken })
@@ -188,10 +213,20 @@ export const listAdminPayments = (reservationIds, accessToken, signal) =>
   api(adminPaymentsPath + '?' + new URLSearchParams({ reservationIds: reservationIds.join(',') }), { accessToken, signal })
 export const cancelAdminPayment = (body, accessToken) => api(adminPaymentsPath + '/cancel', { body, accessToken })
 const adminMembersPath = '/admin/members'
+export function listAdminMembers(accessToken, { page, size, keyword, state, field }, signal) {
+  const params = new URLSearchParams({ page })
+  if (size != null) params.set('size', size)
+  if (keyword) params.set('keyword', keyword)
+  if (state) params.set('state', state)
+  if (field) params.set('field', field)
+  return api(adminMembersPath + '?' + params, { accessToken, signal })
+}
 export const searchAdminMembersByEmail = (keyword, page, accessToken) =>
-  api(adminMembersPath + '?' + new URLSearchParams({ field: 'EMAIL', keyword, page }), { accessToken })
+  listAdminMembers(accessToken, { page, keyword, field: 'EMAIL' })
 export const getAdminMember = (id, accessToken, signal) =>
   api(adminMembersPath + '/' + encodeURIComponent(id), { accessToken, signal })
+export const updateAdminMember = (id, body, accessToken) =>
+  api(adminMembersPath + '/' + encodeURIComponent(id), { method: 'PATCH', body, accessToken })
 export const sendEmailCode = (email) => api('/member/email/send', { body: { email } })
 export const verifyEmailCode = (email, code) => api('/member/email/verify', { body: { email, code } })
 export const signUp = (body) => api('/member/signup', { body })

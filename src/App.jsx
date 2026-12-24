@@ -6,7 +6,8 @@ import { useLocation } from './lib/navigation'
 import AdminReservationsPage from './pages/AdminReservationsPage'
 import AuthPage from './pages/AuthPage'
 import BranchPage from './pages/BranchPage'
-import BranchRegistrationPage, { AdminBranchesPage } from './pages/BranchRegistrationPage'
+import AdminBranchesPage from './pages/AdminBranchesPage'
+import BranchRegistrationPage from './pages/BranchRegistrationPage'
 import HomePage from './pages/HomePage'
 import MyPage from './pages/MyPage'
 import { CheckoutPage, CompletePage, PaymentReturnPage } from './pages/PaymentPages'
@@ -17,10 +18,10 @@ function screen(path, params, auth, t) {
   if (path === '/') return <HomePage />
   if (path === '/search/map' || path === '/search/list') return <SearchPage params={params} />
   if (path === '/admin/branches') return <AdminBranchesPage auth={auth} />
-  if (path === '/admin/reservations') return <AdminReservationsPage auth={auth} params={params} />
-  if (path === '/branches/new') return <BranchRegistrationPage auth={auth} />
+  if (path === '/manager' || path === '/admin/reservations') return <AdminReservationsPage auth={auth} params={params} />
+  if (path === '/branches/new') return <BranchRegistrationPage auth={auth} params={params} />
   const editBranch = path.match(/^\/branches\/(\d+)\/edit$/)
-  if (editBranch) return <BranchRegistrationPage key={editBranch[1]} id={editBranch[1]} auth={auth} />
+  if (editBranch) return <BranchRegistrationPage key={editBranch[1]} id={editBranch[1]} auth={auth} params={params} />
   const branch = path.match(/^\/branches\/([\w-]+)$/)
   if (branch) return <BranchPage id={branch[1]} params={params} auth={auth} />
   if (path === '/payments/checkout') return <CheckoutPage id={params.get('reservationId')} auth={auth} />
@@ -37,7 +38,7 @@ export default function App() {
   const { t } = useLanguage()
   const { path, params } = useLocation()
   const auth = useAuthSession()
-  return <Layout path={path} signedIn={Boolean(auth.memberName)} isAdmin={auth.isAdmin}
+  return <Layout path={path} signedIn={Boolean(auth.memberName)} canManageReservations={auth.canManageReservations}
     restoring={auth.restoring} logoutStatus={auth.logoutStatus} onLogout={auth.logout}>
     {auth.restoring
       ? <div className="container page"><Notice>로그인 상태를 확인하고 있어요.</Notice></div>

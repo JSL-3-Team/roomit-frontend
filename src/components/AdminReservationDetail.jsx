@@ -4,7 +4,7 @@ import { dateLabel, hoursLabel, won } from '../lib/format'
 import CancelBooking from './CancelBooking'
 import { Notice, Status } from './ui'
 
-export default function AdminReservationDetail({ item, status, accessToken, reload }) {
+export default function AdminReservationDetail({ item, status, accessToken, reload, adminRefund }) {
   const { locale, t } = useLanguage()
   const id = useId()
   const dialog = useRef(null)
@@ -35,7 +35,7 @@ export default function AdminReservationDetail({ item, status, accessToken, relo
       {payment === null && <Notice>{t('연결된 결제 내역이 없어요.')}</Notice>}
       <div className="action-row">
         <button type="button" className="button secondary" onClick={() => dialog.current.close()}>{t('닫기')}</button>
-        {payment?.status === 'DONE' && payment.orderId && <CancelBooking admin payments eligible reservationId={item.id}
+        {adminRefund && payment?.status === 'DONE' && payment.orderId && <CancelBooking admin payments eligible reservationId={item.id}
           orderId={payment.orderId} accessToken={accessToken} reload={onRefund} />}
       </div>
     </dialog>

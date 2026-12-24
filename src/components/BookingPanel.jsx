@@ -69,7 +69,7 @@ export default function BookingPanel({ branch, initialDate, auth }) {
     }
     try {
       const record = await createReservation(request, auth.accessToken)
-      if (!record?.id) throw new Error('새 예약을 확인할 수 없어요.')
+      if (!record?.id || record.status !== 'PENDING_PAYMENT') throw new Error('예약 결과를 확인할 수 없어요. 예약 내역을 확인해 주세요.')
       navigate('/payments/checkout?reservationId=' + encodeURIComponent(record.id))
     } catch (failure) {
       if (failure.status === 409) {
@@ -84,7 +84,7 @@ export default function BookingPanel({ branch, initialDate, auth }) {
   }
 
   return <form className="panel booking" onSubmit={reserve}>
-    <h2>{t('예약하기')}</h2>
+    <h2>{t('공간 예약')}</h2>
     <label>{t('공간 선택')}<select value={roomIndex} onChange={(event) => { setRoomIndex(Number(event.target.value)); setPeople(1); clearSelection() }}>
       {branch.rooms.map((option, index) => <option key={option.id} value={index}>{option.name} · {t('최대 {count}명', { count: option.capacity })}</option>)}
     </select></label>
@@ -119,7 +119,7 @@ export default function BookingPanel({ branch, initialDate, auth }) {
     {range && <Notice>{complete ? slotLabel(range.start) + '–' + slotLabel(range.end) + ' · ' + t('{hours}시간', { hours }) : t('{time} 시작', { time: slotLabel(range.start) })}</Notice>}
     <div className="amount-row"><strong>{t('시간당 요금')}</strong><strong>{won(room.price, locale)}</strong></div>
     {error && <Notice error>{error}</Notice>}
-    {canReserve ? <button className="button full" type="submit" disabled={busy || !complete || !available(range.start, range.end)}>{busy ? t('예약을 요청하는 중…') : t('예약하기')}</button>
+    {canReserve ? <button className="button full" type="submit" disabled={busy || !complete || !available(range.start, range.end)}>{busy ? t('예약하는 중…') : t('예약하고 결제하기')}</button>
       : <Link to={'/login?' + new URLSearchParams({ returnTo: '/branches/' + branch.id + '?' + new URLSearchParams({ date }) })} className="button full">{t('로그인하고 예약하기')}</Link>}
   </form>
 }

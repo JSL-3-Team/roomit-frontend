@@ -2,7 +2,7 @@ import { useLanguage } from '../i18n/language'
 import { useEffect, useState } from 'react'
 import { prepare, resolvePaymentReturn } from '../api/paymentFlow'
 import { loadBooking } from '../api/reservationHistory'
-import { openTossPay } from '../api/toss'
+import { openTossPayment, tossPaymentMethods } from '../api/toss'
 import ReservationSummary from '../components/ReservationSummary'
 import { Empty, Icon, Link, Notice, Status } from '../components/ui'
 import { won } from '../lib/format'
@@ -28,6 +28,7 @@ function Checkout({ item, accessToken }) {
   const { locale, t } = useLanguage()
   const [now, setNow] = useState(Date.now)
   const [payment, setPayment] = useState(null)
+  const [methodId, setMethodId] = useState('TOSSPAY')
   const [preparing, setPreparing] = useState(() => reservationStatus(item, Date.now()) === 'PENDING_PAYMENT')
   const [attempt, setAttempt] = useState(0)
   const [busy, setBusy] = useState(false)
@@ -56,7 +57,9 @@ function Checkout({ item, accessToken }) {
     setBusy(true)
     setError('')
     try {
-      await openTossPay({ ...payment, orderName: item.branchName + ' ' + item.roomName })
+      await openTossPayment({
+        ...payment, orderName: item.branchName + ' ' + item.roomName, reservationId: item.id, methodId,
+      })
     } catch (failure) {
       setError(failure.message)
     } finally {
@@ -75,9 +78,16 @@ function Checkout({ item, accessToken }) {
     </div>
     <div className="payment-layout">
       <section className="panel">
-        <h2>{t('결제수단')}</h2>
-        <div className="toss-method"><span className="toss-symbol" aria-hidden="true">t</span><strong>{t('토스페이')}</strong><span className="radio-indicator" aria-hidden="true" /></div>
-        <p className="muted">{t('결제하기를 누르면 토스페이 결제창이 열려요.')}</p>
+        <h2 id="payment-methods-heading">{t('결제수단')}</h2>
+        <fieldset className="payment-methods" aria-labelledby="payment-methods-heading" disabled={busy || !pending || !remaining}>
+          {tossPaymentMethods.map(({ id, label }) => <label className="payment-method" key={id}>
+            <input type="radio" name="paymentMethod" value={id} checked={id === methodId} onChange={() => {
+              setMethodId(id)
+              if (payment) setError('')
+            }} />
+            <span>{t(label)}</span>
+          </label>)}
+        </fieldset>
       </section>
       <ReservationSummary item={{ ...item, amount: payment?.amount }}>
         {error && <Notice error>{error}</Notice>}
@@ -126,6 +136,10 @@ function BookingPage({ id, accessToken, complete }) {
       setAttempt((count) => count + 1)
     }}>{t('다시 시도')}</button></div>
   </div>
+  if (!complete && result.item.status === 'PENDING_APPROVAL') return <div className="container page">
+    <Notice>{t('관리자가 승인하면 결제할 수 있어요.')}</Notice>
+    <div className="action-row"><Link to={'/mypage/reservations/' + id} className="button secondary">{t('예약 내역 보기')}</Link></div>
+  </div>
   return complete ? <Complete item={result.item} /> : <Checkout item={result.item} accessToken={accessToken} />
 }
 
@@ -145,6 +159,10 @@ export function PaymentReturnPage({ params, success, auth }) {
   const message = params.get('message') ?? ''
   const [result, setResult] = useState(null)
   const valid = Boolean(orderId && (success ? paymentKey && Number.isSafeInteger(amount) && amount > 0 : code))
+  const reservationId = params.get('reservationId') ?? ''
+  // 일부 결제창은 인증 전에 닫으면 주문번호 없이 취소 코드만 반환한다.
+  const canceledBeforeAuthentication = !success && !orderId && code === 'PAY_PROCESS_CANCELED'
+  const retryId = result?.canRetry ? result.id : canceledBeforeAuthentication && /^\d+$/.test(reservationId) ? reservationId : null
   useEffect(() => {
     if (!valid || !accessToken) return
     let active = true
@@ -164,7 +182,8 @@ export function PaymentReturnPage({ params, success, auth }) {
   const processing = ['IN_PROGRESS', 'CANCEL_IN_PROGRESS'].includes(result?.status)
   return <div className="container page">
     <PaymentHeading title={t('결제 결과 확인')} />
-    {!valid ? <Notice error>{message || t('결제 결과에 필요한 정보를 찾지 못했어요.')}</Notice>
+    {canceledBeforeAuthentication ? <Notice>{t('결제를 취소했어요.')}</Notice>
+      : !valid ? <Notice error>{message || t('결제 결과에 필요한 정보를 찾지 못했어요.')}</Notice>
       : !result ? <Notice>{t('결제 결과를 확인하고 있어요.')}</Notice>
         : processing ? <Notice>{t('결제 결과를 확인 중이에요. 잠시 후 결제 내역에서 상태를 확인해 주세요.')}</Notice>
           : <Notice error={result.error || result.status !== 'DONE'}>
@@ -172,7 +191,7 @@ export function PaymentReturnPage({ params, success, auth }) {
             {t(result.message || '결제 내역에서 상태를 확인해 주세요.')}
           </Notice>}
     <div className="action-row">
-      {result?.canRetry && <Link className="button" to={'/payments/checkout?reservationId=' + result.id}>{t('다시 결제하기')}</Link>}
+      {retryId && <Link className="button" to={'/payments/checkout?reservationId=' + retryId}>{t('다시 결제하기')}</Link>}
       <Link className="button secondary" to={orderId ? '/mypage/payments/' + encodeURIComponent(orderId) : '/mypage/payments'}>{t('결제 내역 보기')}</Link>
     </div>
   </div>

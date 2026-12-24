@@ -1,6 +1,6 @@
 # Roomit 프론트엔드
 
-룸잇의 React 프론트엔드다. 대여 공간을 검색하고, 등록 지점의 공간을 1시간 단위로 예약한 뒤 토스페이로 결제할 수 있다.
+룸잇의 React 프론트엔드다. 대여 공간을 검색하고, 등록 지점의 공간을 1시간 단위로 예약한 뒤 토스페이먼츠로 결제할 수 있다.
 
 ## 실행 방법
 
@@ -25,8 +25,9 @@ npm run build
 | 홈 | `/` | 검색창과 등록 지점 카드 |
 | 공간 검색 | `/search/map` | 지도와 결과 목록, 키워드·지역 검색, 위치 마커 선택 |
 | 공간 상세·예약 | `/branches/:id` | 갤러리, 공간·날짜·인원·시간 선택 |
-| 결제하기 | `/payments/checkout?reservationId=…` | 예약 정보, 남은 시간, 토스페이 버튼 |
+| 결제하기 | `/payments/checkout?reservationId=…` | 예약 정보, 남은 시간, 결제수단 선택 |
 | 예약 완료 | `/payments/:id/complete` | 결제 결과와 예약 요약 |
+| 지점 관리 | `/admin/branches`, `/branches/new`, `/branches/:id/edit` | 지점 검색·상태 필터, 기본 정보, 사진, 공간·요금, 운영시간, 휴무일 |
 | 마이페이지 | `/mypage/profile`, `/mypage/reservations`, `/mypage/payments` | 회원 정보, 예약·결제 내역, 예약 취소와 환불 |
 
 토스페이 인증 후에는 `/payments/success` 또는 `/payments/fail`을 거친다. `/signup`에서 이메일 인증과 회원가입을 진행하고, `/login`에서 로그인한다.
@@ -102,4 +103,4 @@ roomit-frontend/
 
 검색어가 비어 있으면 회의실 대여, 공유오피스, 컨퍼런스룸, 스터디룸, 세미나실 대관, 공간대여를 검색하고 중복 장소를 합친다. 검색어를 입력하면 해당 키워드를 검색한다. 등록 지점은 Spring에서, 외부 시설은 카카오맵에서 조회한다.
 
-토스페이 자체창은 SDK의 Redirect 방식으로 연결했다. [토스페이먼츠 자체창 연동 가이드](https://docs.tosspayments.com/guides/v2/payment-window/integration-direct)
+결제창은 토스페이먼츠 API 개별 연동 키와 SDK의 리다이렉트 방식을 사용한다. 국내 카드·간편결제 통합창, 토스페이 바로가기, 해외 카드(원화), 실시간 계좌이체, 휴대폰 소액결제, 문화·도서문화·게임문화상품권을 연결하며 가상계좌는 선택지에서 제외한다. 실제 이용 가능한 수단은 상점 계약과 사용 설정에 따른다. [토스페이먼츠 결제창 SDK](https://docs.tosspayments.com/sdk/v2/js/payment)

@@ -222,10 +222,18 @@ function SignedInAccount({ section, id, auth, onWithdraw, page, sort, filter }) 
     return () => window.clearInterval(timer)
   }, [payments, id])
 
+  const awaitingApproval = !payments && id && result?.items?.[0]?.status === 'PENDING_APPROVAL'
+  useEffect(() => {
+    if (!awaitingApproval) return
+    const timer = window.setInterval(() => setAttempt((value) => value + 1), 15_000)
+    return () => window.clearInterval(timer)
+  }, [awaitingApproval])
+
   useEffect(() => {
     if (!result?.items || payments || id || (!profile && filter === 'all')) return
     const transitions = result.items.map((item) => Date.parse(profile ? item.startAt
-      : item.status === 'PENDING_PAYMENT' ? item.expiresAt : item.endAt))
+      : item.status === 'PENDING_APPROVAL' ? item.startAt
+        : item.status === 'PENDING_PAYMENT' ? item.expiresAt : item.endAt))
     const delay = Math.min(...transitions) - Date.now()
     if (delay > 0 && delay < 2_147_483_647) {
       const timer = window.setTimeout(() => setAttempt((value) => value + 1), delay + 100)
@@ -278,7 +286,7 @@ export default function MyPage({ section, id, auth, params }) {
   const page = Number.isInteger(number) && number > 0 && number <= 2147483647 ? number - 1 : 0
   const sort = params.get('sort') === 'OLDEST' ? 'OLDEST' : 'LATEST'
   const status = params.get('status')
-  const filter = section === 'reservations' && ['CONFIRMED', 'PENDING_PAYMENT', 'COMPLETED'].includes(status) ? status : 'all'
+  const filter = section === 'reservations' && ['CONFIRMED', 'PENDING_APPROVAL', 'PENDING_PAYMENT', 'COMPLETED'].includes(status) ? status : 'all'
   const [withdrawn, setWithdrawn] = useState(false)
   const path = `/mypage/${section}${id ? '/' + id : ''}`
   const loginPath = '/login?' + new URLSearchParams({ returnTo: params.size ? path + '?' + params : path })

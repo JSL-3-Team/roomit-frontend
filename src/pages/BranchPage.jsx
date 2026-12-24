@@ -16,7 +16,6 @@ function BranchDetails({ branch, params, auth }) {
   const managedOpen = !branch.external && branch.status === 'OPEN'
   const rooms = inventory?.rooms ?? []
   const fullAddress = [branch.address, branch.addressDetail].filter(Boolean).join(' ')
-  const reservationUrl = /^https?:\/\//i.test(branch.reservationUrl ?? '') ? branch.reservationUrl : null
   const detailPath = '/branches/' + encodeURIComponent(branch.id) + (params.size ? '?' + params : '')
   const loginPath = '/login?' + new URLSearchParams({ returnTo: detailPath })
 
@@ -58,7 +57,6 @@ function BranchDetails({ branch, params, auth }) {
             : inventory?.error ? <Notice error>{inventory.error}</Notice>
               : <p>{branch.external ? t('외부 시설의 예약 가능 시간과 요금은 해당 시설에서 확인해 주세요.')
                 : managedOpen ? t('현재 예약 가능한 공간이 없어요.') : t('현재 이 지점은 예약을 받지 않아요.')}</p>}
-          {reservationUrl && <a href={reservationUrl} target="_blank" rel="noreferrer" className="button secondary">{t('지점 예약 안내')}</a>}
         </aside>}
     </div>
   </div>

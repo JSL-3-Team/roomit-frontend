@@ -1,9 +1,9 @@
 import { useId, useRef, useState } from 'react'
-import { cancelAdminPayment, cancelAdminReservation, cancelPayment, cancelReservation } from '../api/roomit'
+import { cancelAdminPayment, cancelAdminReservation, cancelPayment, cancelReservation, refundManagedReservation } from '../api/roomit'
 import { useLanguage } from '../i18n/language'
 import { Notice } from './ui'
 
-export default function CancelBooking({ reservationId, orderId, payments, admin, eligible, accessToken, reload }) {
+export default function CancelBooking({ reservationId, orderId, payments, admin, managerRefund, eligible, accessToken, reload }) {
   const { t } = useLanguage()
   const id = useId()
   const dialog = useRef(null)
@@ -24,7 +24,8 @@ export default function CancelBooking({ reservationId, orderId, payments, admin,
     setBusy(true)
     setError('')
     try {
-      if (admin && refund) await cancelAdminPayment({ orderId, cancelReason: reason }, accessToken)
+      if (managerRefund) await refundManagedReservation(reservationId, { orderId, cancelReason: reason }, accessToken)
+      else if (admin && refund) await cancelAdminPayment({ orderId, cancelReason: reason }, accessToken)
       else if (refund) await cancelPayment({ orderId, cancelReason: reason }, accessToken)
       else if (admin) await cancelAdminReservation(reservationId, accessToken)
       else await cancelReservation(reservationId, accessToken)
@@ -51,7 +52,7 @@ export default function CancelBooking({ reservationId, orderId, payments, admin,
       onCancel={(event) => { if (busy) event.preventDefault() }}>
       <form onSubmit={submit} aria-busy={busy}>
         <h2 id={id + '-title'}>{title}</h2>
-        <p id={id + '-description'}>{t(refund ? (admin ? '이 결제의 전액을 환불할까요?' : '결제 금액이 전액 환불되고 예약이 취소돼요.')
+        <p id={id + '-description'}>{t(refund ? (admin || managerRefund ? '이 결제의 전액을 환불할까요?' : '결제 금액이 전액 환불되고 예약이 취소돼요.')
           : admin ? '예약 #{id}을 취소할까요?' : '이 예약을 취소할까요?', { id: reservationId })}</p>
         {refund && <label>{t('취소 사유')}<textarea name="reason" required maxLength={200} readOnly={busy} rows={3} /></label>}
         {!eligible && !busy && <Notice error>{t('취소 가능 시간이 지났어요.')}</Notice>}

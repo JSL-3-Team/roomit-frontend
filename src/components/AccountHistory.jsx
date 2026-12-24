@@ -21,7 +21,7 @@ function HistoryDetail({ item, path, payments, status, now, accessToken, reload,
   const booking = payments ? item.booking : item
   const payment = payments ? item : bookingPayment
   const refundOrderId = booking?.status === 'CONFIRMED' && payment?.status === 'DONE' ? payment.orderId : null
-  const pending = !payments && booking.status === 'PENDING_PAYMENT'
+  const pending = !payments && ['PENDING_APPROVAL', 'PENDING_PAYMENT'].includes(status)
   const canCancelPending = pending && isPendingReservationCancelable(booking, now)
   const canRefund = refundOrderId && Date.parse(booking.startAt) - now >= 24 * 60 * 60 * 1000
   return <div className={booking ? 'account-history-detail' : undefined}>
@@ -42,6 +42,8 @@ function HistoryDetail({ item, path, payments, status, now, accessToken, reload,
       </dl>
       {refundOrderId &&
         <p className="muted">{t('이용 시작 24시간 전까지 전액 환불할 수 있어요.')}</p>}
+      {!payments && status === 'PENDING_APPROVAL' &&
+        <Notice>{t('관리자가 승인하면 결제할 수 있어요.')}</Notice>}
       {(refundOrderId || pending || (!payments && status === 'CONFIRMED')) && <div className="action-row">
         {!payments && status === 'PENDING_PAYMENT' &&
           <Link className="button" to={'/payments/checkout?' + new URLSearchParams({ reservationId: item.id })}>{t('결제하기')}</Link>}

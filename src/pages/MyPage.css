@@ -37,6 +37,16 @@
 .account-nav a[aria-current="page"] { background: #eaf2ff; color: var(--account-accent); }
 .account-nav a[aria-current="page"] svg:last-child { color: inherit; }
 
+.admin-reservations-layout {
+  display: grid;
+  grid-template: "navigation reservations" / 215px minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+.admin-reservations-layout > .account-history { grid-area: reservations; }
+.admin-reservations-nav { grid-area: navigation; }
+.admin-reservations-nav ul { display: grid; gap: 5px; margin: 0; padding: 0; list-style: none; }
+
 .account-banner {
   display: flex;
   justify-content: space-between;
@@ -163,6 +173,11 @@
 .admin-reservation-filters label { flex: 0 1 180px; min-width: 0; margin-bottom: 0; }
 .admin-reservation-filters label:last-child { margin-left: auto; }
 .admin-reservation-filters .button { min-height: 42px; }
+.admin-member-filters label:last-of-type { flex-basis: 115px; }
+.admin-member-list li { grid-template-columns: minmax(0, 1fr) auto; }
+.admin-member-list .account-history-space { grid-column: 1; }
+.admin-member-list .account-history-space p { overflow-wrap: anywhere; }
+.admin-member-badges { display: flex; flex-wrap: wrap; gap: 5px; }
 .account-filters select { margin-left: auto; width: auto; cursor: pointer; }
 .account-filters select,
 .account-filters button {
@@ -203,6 +218,7 @@
 @media (max-width: 1070px) {
   .account-page { width: calc(100% - 38px); }
   .account-layout { grid-template-columns: 175px minmax(0, 1fr); gap: 16px; }
+  .admin-reservations-layout { grid-template-columns: 175px minmax(0, 1fr); gap: 16px; }
   .account-history-detail { grid-template-columns: minmax(0, 1fr); }
 }
 
@@ -210,9 +226,10 @@
   .account-page { width: calc(100% - 28px); padding-bottom: 48px; }
   .account-heading { margin-bottom: 17px; }
   .account-layout { grid-template-columns: minmax(0, 1fr); }
-  .account-nav { grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 5px; gap: 3px; }
-  .account-nav a { justify-content: center; gap: 6px; min-height: 42px; padding: 7px 3px; font-size: .85rem; }
-  .account-nav a svg:last-child { display: none; }
+  .admin-reservations-layout { grid-template: "navigation" "reservations" / minmax(0, 1fr); }
+  .account-layout > .account-nav { grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 5px; gap: 3px; }
+  .account-layout > .account-nav a { justify-content: center; gap: 6px; min-height: 42px; padding: 7px 3px; font-size: .85rem; }
+  .account-layout > .account-nav a svg:last-child { display: none; }
   .account-panel:not(.account-nav) { padding: 17px; }
 }
 
@@ -230,4 +247,5 @@
   .account-history-list li { grid-template-columns: 59px minmax(0, 1fr); gap: 10px; }
   .account-history-photo { height: 65px; }
   .account-history-actions { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; padding-top: 9px; border-top: 1px solid #ecf0f6; }
+  .admin-member-list li { grid-template-columns: minmax(0, 1fr); }
 }

@@ -35,22 +35,21 @@ export default function BranchImagesField({ files, onChange, savedPhotos = [] })
   }
 
   return <div className="branch-images-field">
-    <label htmlFor={id}>{t('지점 사진 추가 (선택)')}
-      <input id={id} type="file" accept="image/*" multiple onChange={select} />
-    </label>
     {invalid && <Notice error>{t('비어 있지 않은 이미지 파일을 선택해 주세요.')}</Notice>}
-    {savedPhotos.length > 0 && <ul className="branch-images-list" aria-label={t('저장된 지점 사진')}>
+    <ul className="branch-images-list" aria-label={t('지점 사진')}>
       {savedPhotos.map((url, index) => <li key={url}>
         <BranchPhoto src={url} alt={t('사진 {number}', { number: index + 1 })} loading="lazy" />
+        {index === 0 && <small className="photo-label">{t('대표')}</small>}
       </li>)}
-    </ul>}
-    {files.length > 0 && <ul className="branch-images-list" aria-label={t('선택한 지점 사진')}>
       {files.map((file) => <li key={JSON.stringify([file.name, file.size, file.lastModified])}>
         <FilePreview file={file} />
-        <small>{file.name}</small>
-        <button className="button small secondary" type="button" aria-label={t('{name} 선택 해제', { name: file.name })}
-          onClick={() => onChange(files.filter((item) => item !== file))}>{t('선택 해제')}</button>
+        <small className="photo-label pending">{t('저장 전')}</small>
+        <button className="photo-remove" type="button" aria-label={t('{name} 선택 해제', { name: file.name })}
+          onClick={() => onChange(files.filter((item) => item !== file))}>×</button>
       </li>)}
-    </ul>}
+      <li><label className="photo-add" htmlFor={id}><span aria-hidden="true">+</span>{t('사진 추가')}
+        <input id={id} className="sr-only" type="file" accept="image/*" multiple onChange={select} />
+      </label></li>
+    </ul>
   </div>
 }

@@ -103,14 +103,6 @@ em { font-style: normal; color: var(--blue-dark); }
 .popular { padding-block: 32px 53px; }
 .section-head { display: flex; align-items: center; justify-content: space-between; gap: 15px; margin-bottom: 18px; }
 .section-head p { color: var(--muted); margin: 4px 0 0 16px; font-size: .91rem; }
-.admin-branch-editor { max-width: 760px; }
-.admin-operations, .admin-branch-list, .admin-space-list { display: grid; gap: 12px; }
-.admin-branch-list, .admin-space-list { padding: 0; list-style: none; }
-.admin-branch-list li, .admin-space-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.admin-branch-list h2 { margin: 0; }
-.admin-branch-list p { margin: 4px 0 8px; color: var(--muted); }
-.admin-space-list li { padding: 9px 0; border-bottom: 1px solid var(--line); }
-.admin-space-list small { display: block; color: var(--muted); }
 .branch-admin-panel > form label { margin-bottom: 8px; }
 .branch-admin-search { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
 .branch-admin-panel > .notice, .branch-admin-assignment { margin-top: 16px; }
@@ -122,11 +114,6 @@ em { font-style: normal; color: var(--blue-dark); }
 .branch-admin-selection p { margin-top: 4px; color: var(--muted); }
 .branch-admin-assignment .notice { margin-bottom: 12px; }
 .branch-address-search { margin-bottom: 14px; }
-.branch-images-field { margin-bottom: 16px; }
-.branch-images-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 10px; margin: 10px 0 0; padding: 0; list-style: none; }
-.branch-images-list li { display: grid; align-content: start; gap: 5px; min-width: 0; }
-.branch-images-list img { aspect-ratio: 4 / 3; border-radius: 9px; }
-.branch-images-list small { overflow-wrap: anywhere; }
 .address-search-controls { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
 .address-search-controls .button { white-space: nowrap; }
 .address-picker { height: 460px; margin-top: 8px; overflow: hidden; border: 1px solid var(--line); border-radius: 9px; background: white; }
@@ -248,15 +235,18 @@ em { font-style: normal; color: var(--blue-dark); }
 .countdown { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 21px; }
 .countdown svg, .timer { color: var(--blue-dark); }
 .timer { font-size: 1.5rem; font-variant-numeric: tabular-nums; }
-.toss-method { display: flex; align-items: center; gap: 12px; border: 1px solid #78aff5; border-radius: 11px; background: #f1f7ff; padding: 14px; margin: 18px 0; }
-.toss-symbol { display: grid; place-items: center; width: 31px; height: 31px; border-radius: 9px; background: #087bff; color: white; font-size: 1.35rem; font-style: italic; font-weight: 900; }
-.radio-indicator { margin-left: auto; width: 17px; height: 17px; border: 1px solid var(--blue); border-radius: 50%; background: radial-gradient(var(--blue) 0 45%, transparent 50%); }
+.payment-methods { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(195px, 100%), 1fr)); gap: 9px; padding: 0; margin: 0; }
+.payment-methods:disabled { opacity: .65; }
+.payment-method { display: flex; align-items: center; gap: 9px; min-height: 48px; padding: 10px 12px; margin: 0; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; }
+.payment-method:has(input:checked) { border-color: #78aff5; background: #f1f7ff; }
+.payment-method input { flex: none; width: 17px; height: 17px; margin: 0; accent-color: var(--blue); }
+.payment-methods:disabled .payment-method { cursor: default; }
 .summary-room { display: flex; align-items: center; gap: 14px; margin: 14px 0 8px; }
 .summary-room img { width: 106px; height: 65px; border-radius: 7px; }
 .summary-room p { margin-top: 5px; color: var(--muted); }
 .summary-line { display: flex; align-items: center; gap: 8px; padding-block: 10px; }
 .summary-line + .summary-line { border-top: 1px solid var(--line); }
-.summary .notice, .toss-method + p + .notice { margin: 8px 0; }
+.summary .notice { margin: 8px 0; }
 .completion h2 { margin: 9px 0 5px; }
 .completion-mark { display: grid; place-items: center; width: 43px; height: 43px; border-radius: 50%; background: var(--blue); color: white; }
 .info-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; padding-block: 20px 4px; }
