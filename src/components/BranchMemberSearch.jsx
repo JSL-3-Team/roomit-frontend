@@ -4,6 +4,9 @@ import { useLanguage } from '../i18n/language'
 import { memberRequestError } from '../lib/memberRequestError'
 import { Notice } from './ui'
 
+// 서버는 활성 상태의 지점 관리자만 담당자로 받는다.
+const canManageBranch = (member) => member.role === 'BRANCH_ADMIN' && member.state === 'ACTIVE'
+
 export default function BranchMemberSearch({ accessToken, selectedMemberId, onSelect, busy }) {
   const { t } = useLanguage()
   const emailId = useId()
@@ -47,9 +50,10 @@ export default function BranchMemberSearch({ accessToken, selectedMemberId, onSe
     {results && <>
       {results.content.length ? <ul className="admin-member-results">
         {results.content.map((member) => <li key={member.id}>
-          <div><strong>{member.name}</strong><small>{member.email}</small></div>
+          <div><strong>{member.name}</strong><small>{member.email}</small>
+            {!canManageBranch(member) && <small>{t('지점 관리자 권한이 있는 활성 회원만 지정할 수 있어요.')}</small>}</div>
           <button type="button" className="button small secondary" aria-label={t('{email} 선택', { email: member.email })}
-            disabled={busy || searching || selectedMemberId === member.id} onClick={() => onSelect(member)}>
+            disabled={busy || searching || selectedMemberId === member.id || !canManageBranch(member)} onClick={() => onSelect(member)}>
             {selectedMemberId === member.id ? t('선택됨') : t('선택')}
           </button>
         </li>)}

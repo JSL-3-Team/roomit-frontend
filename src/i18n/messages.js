@@ -536,4 +536,5 @@ export default {
   "예약하는 중…": ["予約中…", "Booking…"],
   "예약하고 결제하기": ["予約して支払う", "Book and pay"],
   "예약 결과를 확인할 수 없어요. 예약 내역을 확인해 주세요.": ["予約結果を確認できません。予約履歴をご確認ください。", "Could not confirm the booking. Please check your bookings."],
+  "지점 관리자 권한이 있는 활성 회원만 지정할 수 있어요.": ["店舗管理者権限を持つ有効な会員のみ指定できます。", "Only active members with the location manager role can be assigned."],
 }

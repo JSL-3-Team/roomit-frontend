@@ -119,7 +119,7 @@ export const listBranches = (signal) => api('/branches', { signal })
 const branchPath = (id) => '/branches/' + encodeURIComponent(id)
 const spacePath = (id) => '/spaces/' + encodeURIComponent(id)
 export const getBranch = (id, signal) => api(branchPath(id), { signal })
-export const createBranch = (body, accessToken) => api('/admin/branches', { body, accessToken })
+export const createBranch = (body, accessToken) => api('/branch-admin/branches', { body, accessToken })
 export async function updateBranch(id, body, accessToken) {
   const path = '/admin' + branchPath(id)
   const saved = await api(path, { method: 'PUT', body, accessToken })
@@ -140,7 +140,7 @@ export async function updateBranchAdmin(id, branchAdminMemberId, accessToken) {
 export function uploadBranchImages(id, files, accessToken) {
   const body = new FormData()
   for (const file of files) body.append('files', file)
-  return api('/admin' + branchPath(id) + '/images', { body, accessToken })
+  return api('/branch-admin' + branchPath(id) + '/images', { body, accessToken })
 }
 export const listSpaces = (id, signal) => api(branchPath(id) + '/spaces', { signal })
 export const getSpace = (id, signal) => api(spacePath(id), { signal })
