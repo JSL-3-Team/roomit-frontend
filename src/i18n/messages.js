@@ -590,4 +590,6 @@ export default {
   "인증 시도 횟수를 초과했습니다. 인증번호를 다시 발급해 주세요.": ["試行回数を超えました。確認コードを再送信してください。", "Too many attempts. Request a new code."],
   "이메일 인증이 필요하거나 인증 정보가 만료되었습니다.": ["メールアドレスの確認が必要か、有効期限が切れています。", "Email verification is required or has expired."],
   "인증 메일을 발송할 수 없습니다. 잠시 후 다시 시도해 주세요.": ["確認メールを送信できません。しばらくしてからお試しください。", "Could not send the email. Try again shortly."],
+  "회원 권한이 바뀌어 로그아웃됐어요. 다시 로그인해 주세요.": ["会員の権限が変更されたため、ログアウトしました。もう一度ログインしてください。", "Your permissions changed, so you were signed out. Sign in again."],
+  "권한을 바꾸면 이 회원은 로그아웃되고, 다시 로그인해야 해요.": ["権限を変更すると、この会員はログアウトされ、再ログインが必要になります。", "Changing the role signs this member out. They will need to sign in again."],
 }

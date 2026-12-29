@@ -1,4 +1,6 @@
 import { getMemberSession, getSessionCredentials, setMemberSession, updateSessionCredentials } from '../lib/memberSession.js'
+import { navigate } from '../lib/navigation.js'
+import { toast } from '../lib/toast.js'
 
 async function request(path, { body, method = body === undefined ? 'GET' : 'POST', signal, accessToken, headers: extraHeaders } = {}) {
   const headers = new Headers(extraHeaders)
@@ -34,6 +36,21 @@ async function requestSessionCredentials(signal) {
   return { accessToken, expiresAt: Date.now() + expiresIn * 1000 }
 }
 
+// 관리자가 회원 권한을 바꾸면 백엔드가 기존 토큰을 모두 무효로 하고 이 메시지로 알린다. 응답에 별도 코드가 없어 메시지로 구분한다.
+const roleChangedResponse = '권한이 변경되어 로그아웃되었습니다. 다시 로그인해 주세요.'
+const roleChangedMessage = '회원 권한이 바뀌어 로그아웃됐어요. 다시 로그인해 주세요.'
+const isRoleChanged = (error) => error.status === 401 && error.message === roleChangedResponse
+
+function endSessionForRoleChange(session, error) {
+  // 요청한 화면이 같은 오류를 토스트로 띄워도 겹치지 않도록 문구를 맞춘다.
+  error.message = roleChangedMessage
+  if (logoutInFlight || getMemberSession() !== session) return
+  const returnTo = window.location.pathname + window.location.search
+  navigate('/login?' + new URLSearchParams({ returnTo }), { replace: true })
+  setMemberSession(null)
+  toast(roleChangedMessage, { error: true })
+}
+
 function refreshSession(session, rejectedToken) {
   const credentials = getSessionCredentials(session)
   if (!credentials || logoutInFlight) return null
@@ -43,7 +60,8 @@ function refreshSession(session, rejectedToken) {
   const promise = requestSessionCredentials().then(({ accessToken, expiresAt }) => {
     return updateSessionCredentials(session, accessToken, expiresAt)
   }).catch((error) => {
-    if (!logoutInFlight && (error.status === 401 || error.status === 403) && getMemberSession() === session) setMemberSession(null)
+    if (isRoleChanged(error)) endSessionForRoleChange(session, error)
+    else if (!logoutInFlight && (error.status === 401 || error.status === 403) && getMemberSession() === session) setMemberSession(null)
     throw error
   }).finally(() => {
     if (refreshInFlight?.promise === promise) refreshInFlight = undefined
@@ -60,7 +78,10 @@ export function restoreMemberSession() {
       if (!profile.member?.name || profile.member.id == null) return null
       const session = { ...credentials, name: profile.member.name, memberId: profile.member.id }
       return { session, profile }
-    }).catch(() => null).finally(() => {
+    }).catch((error) => {
+      if (isRoleChanged(error)) toast(roleChangedMessage, { error: true })
+      return null
+    }).finally(() => {
       restoreAttempt = undefined
     })
   }
@@ -113,6 +134,10 @@ export async function api(path, options = {}) {
   try {
     return await request(path, { ...options, accessToken: credentials.accessToken })
   } catch (error) {
+    if (isRoleChanged(error)) {
+      endSessionForRoleChange(session, error)
+      throw error
+    }
     if (error.status !== 401 || signal?.aborted || getMemberSession() !== session) throw error
     return renewAndRequest()
   }

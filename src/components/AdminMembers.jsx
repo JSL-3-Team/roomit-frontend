@@ -84,6 +84,7 @@ function MemberEditor({ member, accessToken, onSave }) {
               {Object.entries(states).map(([value, label]) => <option key={value} value={value}>{t(label)}</option>)}
             </select></label>
           </div>
+          <p className="fine-print">{t('권한을 바꾸면 이 회원은 로그아웃되고, 다시 로그인해야 해요.')}</p>
         </fieldset>
         {error && <Notice error>{error}</Notice>}
         <div className="action-row">
