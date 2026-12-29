@@ -1,20 +1,12 @@
 import { useLanguage } from '../i18n/language'
 import { isPendingReservationCancelable } from '../lib/booking'
-import { navigate } from '../lib/navigation'
 import BranchPhoto from './BranchPhoto'
 import CancelBooking from './CancelBooking'
 import Pagination from './Pagination'
 import ReservationReview from './ReservationReview'
 import ReservationSummary from './ReservationSummary'
 import { Icon, Link, Notice, Status } from './ui'
-import { dateLabel, hoursLabel, won } from '../lib/format'
-
-const filters = [
-  { value: 'all', label: '전체' },
-  { value: 'CONFIRMED', label: '예약 확정' },
-  { value: 'PENDING_PAYMENT', label: '결제 대기' },
-  { value: 'COMPLETED', label: '이용 완료' },
-]
+import { dateLabel, won } from '../lib/format'
 
 function HistoryDetail({ item, path, payments, status, now, accessToken, reload, bookingPayment }) {
   const { locale, t } = useLanguage()
@@ -58,22 +50,19 @@ function HistoryDetail({ item, path, payments, status, now, accessToken, reload,
   </div>
 }
 
-export default function AccountHistory({ section, id, items, page, sort, filter = 'all', totalElements, totalPages, now, accessToken, reload, bookingPayment }) {
+export default function AccountHistory({ section, id, items, page, tab, totalElements, totalPages, now, accessToken, reload, bookingPayment }) {
   const { locale, t } = useLanguage()
   const payments = section === 'payments'
-  const base = '/mypage/' + section
-  function href(target, order = sort, status = filter, detailId) {
+  function href(target, detailId) {
     const params = new URLSearchParams()
+    if (!payments && tab !== 'upcoming') params.set('tab', tab)
     if (target > 0) params.set('page', target + 1)
-    if (order === 'OLDEST') params.set('sort', order)
-    if (status !== 'all') params.set('status', status)
-    return base + (detailId ? '/' + detailId : '') + (params.size ? '?' + params : '')
+    return '/mypage/' + section + (detailId ? '/' + detailId : '') + (params.size ? '?' + params : '')
   }
   const path = href(page)
-  const title = t(payments ? (id ? '결제 상세' : '결제 내역') : (id ? '예약 상세' : '예약 내역'))
   const item = id && items[0]
   if (id) return <section className="account-panel account-history">
-    <h2>{title}</h2>
+    <h2>{t(payments ? '결제 상세' : '예약 상세')}</h2>
     {item ? <HistoryDetail item={item} path={path} payments={payments} status={payments ? item.status : item.displayStatus}
       now={now} accessToken={accessToken} reload={reload} bookingPayment={bookingPayment} />
       : <div className="account-empty">
@@ -85,42 +74,30 @@ export default function AccountHistory({ section, id, items, page, sort, filter 
 
   return <section className="account-panel account-history">
     <div className="account-history-heading">
-      <h2>{title}</h2>
-      <strong>{t(filter === 'all' ? '전체 {count}건' : '검색 결과 {count}건', { count: totalElements.toLocaleString(locale) })}</strong>
+      <h2>{t('결제 내역')}</h2>
+      <strong>{t('전체 {count}건', { count: totalElements.toLocaleString(locale) })}</strong>
     </div>
-    {!payments && <div className="account-filters" role="group" aria-label={t('예약 상태 필터')}>
-      {filters.map(({ value, label }) => <button key={value} type="button" aria-pressed={filter === value}
-        onClick={() => navigate(href(0, sort, value))}>{t(label)}</button>)}
-      <select aria-label={t('예약 시작 시간 정렬')} value={sort} onChange={(event) => navigate(href(0, event.target.value))}>
-        <option value="LATEST">{t('최신순')}</option>
-        <option value="OLDEST">{t('오래된순')}</option>
-      </select>
-    </div>}
     {!items.length ? <div className="account-empty">
-      <span className="account-icon"><Icon name={payments ? 'card' : 'calendar'} size={24} /></span>
-      <strong>{t(page ? '해당 페이지에 내역이 없어요' : filter !== 'all' ? '이 상태의 예약이 없어요'
-        : payments ? '아직 결제 내역이 없어요' : '아직 예약 내역이 없어요')}</strong>
-      {page || filter !== 'all'
-        ? <Link className="button secondary" to={base}>{t(payments ? '전체 결제 보기' : '전체 예약 보기')}</Link>
+      <span className="account-icon"><Icon name="card" size={24} /></span>
+      <strong>{t(page ? '해당 페이지에 내역이 없어요' : '아직 결제 내역이 없어요')}</strong>
+      {page ? <Link className="button secondary" to={href(0)}>{t('전체 결제 보기')}</Link>
         : <Link to="/search/list" className="button secondary">{t('공간 둘러보기')} <Icon name="arrow" size={16} /></Link>}
     </div> : <ul className="account-history-list">
-      {items.map((record) => {
-        const booking = payments ? record.booking : record
-        const routeId = payments ? record.orderId : record.id
-        const name = booking ? `${booking.branchName} · ${booking.roomName}` : t('예약 #{id}', { id: record.reservationId })
-        return <li key={routeId}>
+      {items.map((payment) => {
+        const { booking } = payment
+        const name = booking ? `${booking.branchName} · ${booking.roomName}` : t('예약 #{id}', { id: payment.reservationId })
+        return <li key={payment.orderId}>
           {booking ? <BranchPhoto src={booking.image} className="account-history-photo" loading="lazy" />
             : <span className="account-icon"><Icon name="card" size={24} /></span>}
           <div className="account-history-space">
-            <Status value={payments ? record.status : record.displayStatus} />
+            <Status value={payment.status} />
             <h3>{name}</h3>
-            {payments ? record.approvedAt && <p>{dateLabel(record.approvedAt, locale)}</p>
-              : <p>{dateLabel(record.startAt, locale)} · {hoursLabel(record.startAt, record.endAt)}</p>}
+            {payment.approvedAt && <p>{dateLabel(payment.approvedAt, locale)}</p>}
           </div>
           <div className="account-history-actions">
-            <strong>{won(record.amount ?? record.totalPrice, locale)}</strong>
-            <Link className="button small secondary" to={href(page, sort, filter, routeId)}
-              aria-label={t(payments ? '{name} 결제 상세 보기' : '{name} 예약 상세 보기', { name })}>{t('상세 보기')} <Icon name="chevron" size={14} /></Link>
+            <strong>{won(payment.amount, locale)}</strong>
+            <Link className="button small secondary" to={href(page, payment.orderId)}
+              aria-label={t('{name} 결제 상세 보기', { name })}>{t('상세 보기')} <Icon name="chevron" size={14} /></Link>
           </div>
         </li>
       })}

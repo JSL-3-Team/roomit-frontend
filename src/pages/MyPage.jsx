@@ -1,11 +1,12 @@
 import { useLanguage } from '../i18n/language'
 import { useEffect, useRef, useState } from 'react'
-import { loadHistory, loadPaymentBookings, pageSize } from '../api/reservationHistory'
+import { loadBooking, loadNextBooking, loadPaymentBookings, loadReservationTab, pageSize } from '../api/reservationHistory'
 import { listPayments } from '../api/roomit'
 import AccountHistory from '../components/AccountHistory'
 import BranchPhoto from '../components/BranchPhoto'
+import ReservationList from '../components/ReservationList'
 import { Icon, Link, Notice } from '../components/ui'
-import { reservationStatus } from '../lib/booking'
+import { reservationStatus, reservationTabs } from '../lib/booking'
 import { dateLabel, hoursLabel } from '../lib/format'
 import { navigate } from '../lib/navigation'
 import { toast } from '../lib/toast'
@@ -173,7 +174,7 @@ function NextBooking({ item, checking, available }) {
   </section>
 }
 
-function SignedInAccount({ section, id, auth, page, sort, filter }) {
+function SignedInAccount({ section, id, auth, page, tab }) {
   const { t } = useLanguage()
   const [now, setNow] = useState(Date.now)
   const [result, setResult] = useState(null)
@@ -198,14 +199,16 @@ function SignedInAccount({ section, id, auth, page, sort, filter }) {
           totalPages: Math.ceil(all.length / pageSize),
         }
       }
-      const history = await loadHistory({ accessToken, id, page, sort, filter, profile }, signal)
-      const booking = id && history.items[0]
-      if (booking?.status !== 'CONFIRMED') return history
+      if (profile) return loadNextBooking(accessToken, signal)
+      if (!id) return loadReservationTab({ accessToken, tab, page }, signal)
+      const booking = await loadBooking(id, accessToken, signal)
+      const items = [booking]
+      if (booking.status !== 'CONFIRMED') return { items }
 
       const all = await listPayments(accessToken, signal).catch(() => [])
       const bookingPayment = all.find((item) =>
         String(item.reservationId) === String(booking.id) && item.status === 'DONE' && item.orderId)
-      return { ...history, bookingPayment }
+      return { items, bookingPayment }
     }
     load().then((data) => {
       if (!signal.aborted) setResult(data)
@@ -213,7 +216,7 @@ function SignedInAccount({ section, id, auth, page, sort, filter }) {
       if (!signal.aborted) setResult(!payments && id && error.status === 404 ? { items: [] } : { error: true })
     })
     return () => controller.abort()
-  }, [accessToken, id, page, sort, filter, profile, payments, attempt])
+  }, [accessToken, id, page, tab, profile, payments, attempt])
 
   useEffect(() => {
     if (payments && !id) return
@@ -229,7 +232,7 @@ function SignedInAccount({ section, id, auth, page, sort, filter }) {
   }, [awaitingApproval])
 
   useEffect(() => {
-    if (!result?.items || payments || id || (!profile && filter === 'all')) return
+    if (!result?.items || payments || id) return
     const transitions = result.items.map((item) => Date.parse(profile ? item.startAt
       : item.status === 'PENDING_APPROVAL' ? item.startAt
         : item.status === 'PENDING_PAYMENT' ? item.expiresAt : item.endAt))
@@ -238,7 +241,7 @@ function SignedInAccount({ section, id, auth, page, sort, filter }) {
       const timer = window.setTimeout(() => setAttempt((value) => value + 1), delay + 100)
       return () => window.clearTimeout(timer)
     }
-  }, [profile, payments, id, filter, result])
+  }, [profile, payments, id, result])
 
   if (!profile) {
     const title = id ? (payments ? '결제 상세' : '예약 상세') : sections[section].title
@@ -262,7 +265,8 @@ function SignedInAccount({ section, id, auth, page, sort, filter }) {
     }
 
     const items = payments ? result.items : result.items.map((item) => ({ ...item, displayStatus: reservationStatus(item, now) }))
-    return <AccountHistory section={section} id={id} items={items} page={page} sort={sort} filter={filter}
+    if (!payments && !id) return <ReservationList {...result} items={items} tab={tab} page={page} now={now} />
+    return <AccountHistory section={section} id={id} items={items} page={page} tab={tab}
       accessToken={accessToken} now={now} reload={reload} bookingPayment={result.bookingPayment}
       totalElements={result.totalElements} totalPages={result.totalPages} />
   }
@@ -282,9 +286,7 @@ export default function MyPage({ section, id, auth, params }) {
   const { t } = useLanguage()
   const number = Number(params.get('page'))
   const page = Number.isInteger(number) && number > 0 && number <= 2147483647 ? number - 1 : 0
-  const sort = params.get('sort') === 'OLDEST' ? 'OLDEST' : 'LATEST'
-  const status = params.get('status')
-  const filter = section === 'reservations' && ['CONFIRMED', 'PENDING_APPROVAL', 'PENDING_PAYMENT', 'COMPLETED'].includes(status) ? status : 'all'
+  const tab = reservationTabs.includes(params.get('tab')) ? params.get('tab') : 'upcoming'
   const path = `/mypage/${section}${id ? '/' + id : ''}`
   const loginPath = '/login?' + new URLSearchParams({ returnTo: params.size ? path + '?' + params : path })
 
@@ -300,8 +302,8 @@ export default function MyPage({ section, id, auth, params }) {
         </Link>)}
       </nav>
       <div className="account-main">
-        {auth.accessToken ? <SignedInAccount key={JSON.stringify([auth.accessToken, section, id, page, sort, filter])}
-          page={page} sort={sort} filter={filter} section={section} id={id} auth={auth} /> : <>
+        {auth.accessToken ? <SignedInAccount key={JSON.stringify([auth.accessToken, section, id, page, tab])}
+          page={page} tab={tab} section={section} id={id} auth={auth} /> : <>
           <AccountBanner loginPath={loginPath} />
           {section === 'profile' ? <ActivityLinks /> : <section className="account-panel account-empty">
             <span className="account-icon"><Icon name={sections[section].icon} size={23} /></span>

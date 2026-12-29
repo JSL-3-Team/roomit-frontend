@@ -20,7 +20,21 @@ export function lastBookingDate() {
   return date.toISOString().slice(0, 10)
 }
 export const dateLabel = (date, locale = 'ko-KR') => (dateFormats.get(locale) ?? dateFormats.get('ko-KR')).format(new Date(date))
-export const hoursLabel = (start, end) => seoulTime.format(new Date(start)) + '–' + seoulTime.format(new Date(end))
+// 올해가 아닌 날짜에만 연도를 붙인다.
+export function dayLabel(date, locale = 'ko-KR') {
+  const value = new Date(date)
+  return new Intl.DateTimeFormat(locale, {
+    year: seoulDate.format(value).slice(0, 4) === today().slice(0, 4) ? undefined : 'numeric',
+    month: 'long', day: 'numeric', weekday: 'short', timeZone: 'Asia/Seoul',
+  }).format(value).replace(/ ([월화수목금토일])$/, ' ($1)') // 한국어는 연도가 붙으면 요일 괄호가 빠진다.
+}
+export const daysUntil = (date, now) =>
+  Math.round((Date.parse(seoulDate.format(new Date(date))) - Date.parse(seoulDate.format(new Date(now)))) / 86_400_000)
+export const hoursLabel = (start, end) => seoulTime.format(new Date(start)) + (end === undefined ? '' : '–' + seoulTime.format(new Date(end)))
+export function clockLabel(ms) {
+  const seconds = Math.max(0, Math.ceil(ms / 1000))
+  return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0')
+}
 export const slotLabel = (minutes) => String(Math.floor(minutes / 60)).padStart(2, '0') + ':' + String(minutes % 60).padStart(2, '0')
 export const currentTimestamp = () => Date.now()
 export function slotAt(date, minutes) {

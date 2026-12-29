@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { createReview, deleteReview, deleteReviewImage, findReservationReview, updateReview, uploadReviewImages } from '../api/roomit'
 import { useLanguage } from '../i18n/language'
+import { reviewPeriod } from '../lib/booking'
 import { dateLabel } from '../lib/format'
 import { maxPhotos, savePhotos } from '../lib/imageFiles'
 import { toast } from '../lib/toast'
@@ -8,8 +9,6 @@ import BranchImagesField from './BranchImagesField'
 import ReviewPhotos from './ReviewPhotos'
 import { Link, Notice } from './ui'
 import './Reviews.css'
-
-const fiveDays = 5 * 24 * 60 * 60 * 1000
 
 export default function ReservationReview({ booking, accessToken, now }) {
   const { locale, t } = useLanguage()
@@ -23,8 +22,8 @@ export default function ReservationReview({ booking, accessToken, now }) {
   const [removed, setRemoved] = useState([])
   const review = result?.review
   const savedPhotos = (review?.imageUrls ?? []).filter((url) => !removed.includes(url))
-  const canCreate = now <= Date.parse(endAt) + fiveDays
-  const canEdit = review && now <= Date.parse(review.createdAt) + fiveDays
+  const canCreate = now <= Date.parse(endAt) + reviewPeriod
+  const canEdit = review && now <= Date.parse(review.createdAt) + reviewPeriod
 
   useEffect(() => {
     const controller = new AbortController()

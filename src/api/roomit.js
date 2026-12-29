@@ -218,6 +218,14 @@ export async function findReservationReview(reservationId, accessToken, signal) 
     if (review || !result.hasNext) return review ?? null
   }
 }
+export async function listReviewedReservationIds(accessToken, signal) {
+  const ids = new Set()
+  for (let page = 0; ; page++) {
+    const result = await api(reviewsPath + '?' + new URLSearchParams({ page, size: 50 }), { accessToken, signal })
+    for (const { reservationId } of result.content) ids.add(String(reservationId))
+    if (!result.hasNext) return ids
+  }
+}
 export const createReview = (body, accessToken) => api(reviewsPath, { body, accessToken })
 export const updateReview = (id, body, accessToken) =>
   api(reviewsPath + '/' + encodeURIComponent(id), { method: 'PATCH', body, accessToken })

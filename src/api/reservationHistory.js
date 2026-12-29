@@ -1,5 +1,5 @@
-import { getBranch, getReservation, getSpace, listAdminPayments, listAdminReservations, listManagedReservations, listReservations } from './roomit'
-import { reservationStatus } from '../lib/booking'
+import { getBranch, getReservation, getSpace, listAdminPayments, listAdminReservations, listManagedReservations, listReservations, listReviewedReservationIds } from './roomit'
+import { reservationTab, reservationTabs, reviewPeriod } from '../lib/booking'
 import { getBranchPhotos } from '../lib/branchPhotos'
 
 export const pageSize = 5
@@ -20,6 +20,7 @@ async function withSpaces(items, signal) {
     return {
       ...item, branchId, branchName: branch?.name ?? '예약 공간',
       roomName: space?.name ?? `공간 #${spaceId}`, image: branch && getBranchPhotos(branch)[0],
+      latitude: branch?.latitude, longitude: branch?.longitude,
     }
   }))
 }
@@ -80,35 +81,43 @@ export async function loadPaymentBookings(payments, accessToken, signal) {
   return payments.map((payment) => ({ ...payment, booking: bookings.get(payment.reservationId) }))
 }
 
-export async function loadHistory({ accessToken, id, page, sort, filter, profile }, signal) {
-  if (id) {
-    return { items: [await loadBooking(id, accessToken, signal)] }
-  }
-  if (!profile && filter === 'all') {
-    const result = await listReservations(accessToken, { page, size: pageSize, sort }, signal)
-    return { ...result, items: await withSpaces(result.content, signal) }
-  }
-
-  // 서버에 상태 필터가 없어 상태 검색 시에만 전체 범위를 순회한다.
-  // 다음 예약은 시작 시각 내림차순으로 과거 일정에 도달하면 중단한다.
+// 서버에 상태 필터가 없어 전체 예약을 받아 예정·지난·취소로 나눈다.
+export async function loadReservationTab({ accessToken, tab, page }, signal) {
   const now = Date.now()
-  const matches = []
-  let nextBooking
-  let result
+  const groups = Object.fromEntries(reservationTabs.map((key) => [key, []]))
   for (let index = 0; ; index++) {
-    result = await listReservations(accessToken, { page: index, size: 50, sort: profile ? 'LATEST' : sort }, signal)
-    for (const item of result.content) {
-      if (profile && item.status === 'CONFIRMED' && Date.parse(item.startAt) > now) {
-        nextBooking = item
-      } else if (!profile && reservationStatus(item, now) === filter) {
-        matches.push(item)
-      }
-    }
-    if (!result.hasNext || !result.content.length || (profile && Date.parse(result.content.at(-1).startAt) <= now)) break
+    const result = await listReservations(accessToken, { page: index, size: 50, sort: 'LATEST' }, signal)
+    for (const item of result.content) groups[reservationTab(item, now)].push(item)
+    if (!result.hasNext || !result.content.length) break
   }
-  if (profile) return { totalElements: result.totalElements, items: nextBooking ? await withSpaces([nextBooking], signal) : [] }
+  // 예정된 예약은 결제 대기를 먼저, 그다음 가까운 날짜순으로 보여준다.
+  const waiting = (item) => Number(item.status === 'PENDING_PAYMENT')
+  groups.upcoming.sort((a, b) => waiting(b) - waiting(a) || Date.parse(a.startAt) - Date.parse(b.startAt))
+
+  const size = tab === 'upcoming' ? pageSize : 10
+  const visible = groups[tab].slice(page * size, (page + 1) * size)
+  const reviewable = tab === 'past' && visible.some((item) => now <= Date.parse(item.endAt) + reviewPeriod)
+  const [items, reviewedIds] = await Promise.all([
+    withSpaces(visible, signal),
+    reviewable ? listReviewedReservationIds(accessToken, signal).catch(() => null) : null,
+  ])
   return {
-    totalElements: matches.length, totalPages: Math.ceil(matches.length / pageSize),
-    items: await withSpaces(matches.slice(page * pageSize, (page + 1) * pageSize), signal),
+    items, reviewedIds, totalPages: Math.ceil(groups[tab].length / size),
+    counts: Object.fromEntries(reservationTabs.map((key) => [key, groups[key].length])),
+  }
+}
+
+// 시작 시각 내림차순으로 조회하다가 과거 일정에 도달하면 중단한다.
+export async function loadNextBooking(accessToken, signal) {
+  const now = Date.now()
+  let nextBooking
+  for (let index = 0; ; index++) {
+    const result = await listReservations(accessToken, { page: index, size: 50, sort: 'LATEST' }, signal)
+    for (const item of result.content) {
+      if (item.status === 'CONFIRMED' && Date.parse(item.startAt) > now) nextBooking = item
+    }
+    if (!result.hasNext || !result.content.length || Date.parse(result.content.at(-1).startAt) <= now) {
+      return { totalElements: result.totalElements, items: nextBooking ? await withSpaces([nextBooking], signal) : [] }
+    }
   }
 }

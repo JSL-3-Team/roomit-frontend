@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { login, sendEmailCode, signUp, verifyEmailCode } from '../api/roomit'
 import { useLanguage } from '../i18n/language'
+import { clockLabel } from '../lib/format'
 import { navigate } from '../lib/navigation'
 import { toast } from '../lib/toast'
 import { Icon } from './ui'
@@ -27,11 +28,6 @@ const checks = {
 function formatPhone(value) {
   const digits = value.replace(/[\s-]/g, '')
   return /^0\d{8,10}$/.test(digits) ? digits.replace(/^(02|0\d{2})(\d{3,4})(\d{4})$/, '$1-$2-$3') : value.trim()
-}
-
-function clock(ms) {
-  const seconds = Math.max(0, Math.ceil(ms / 1000))
-  return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0')
 }
 
 function Field({ label, error, children, ...props }) {
@@ -192,7 +188,7 @@ export default function SignupForm({ onLogin, returnTo }) {
       {issued && <div className="input-row">
         <label className="code-field"><span className="sr-only">{t('인증번호')}</span><input key={issued.sentAt} autoFocus name="code" inputMode="numeric" autoComplete="one-time-code" placeholder={t('숫자 6자리')}
           value={code} readOnly={Boolean(busy)} onChange={(event) => setCode(event.target.value.replace(/\D/g, '').slice(0, 6))} onKeyDown={(event) => onEnter(event, verifyCode)} />
-          <span className={'code-timer' + (codeLeft <= 30_000 ? ' ending' : '')} role="timer" aria-label={t('남은 시간')}>{clock(codeLeft)}</span></label>
+          <span className={'code-timer' + (codeLeft <= 30_000 ? ' ending' : '')} role="timer" aria-label={t('남은 시간')}>{clockLabel(codeLeft)}</span></label>
         <button type="button" className="button" disabled={Boolean(busy) || code.length !== 6 || codeLeft <= 0} onClick={verifyCode}>{t(busy === 'verify' ? '확인 중…' : '확인')}</button>
       </div>}
       {verifiedNow && <p className="verified-mark"><Icon name="check" size={17} />{t('인증 완료')}</p>}

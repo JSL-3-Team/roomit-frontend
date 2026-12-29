@@ -9,6 +9,14 @@ export function reservationStatus(item, now) {
   return item.status
 }
 
+export const reviewPeriod = 5 * 24 * 60 * 60 * 1000
+export const reservationTabs = ['upcoming', 'past', 'canceled']
+export function reservationTab(item, now) {
+  const status = reservationStatus(item, now)
+  if (['PENDING_APPROVAL', 'PENDING_PAYMENT', 'CONFIRMED'].includes(status)) return 'upcoming'
+  return ['CANCELED', 'EXPIRED'].includes(status) ? 'canceled' : 'past'
+}
+
 export function isPendingReservationCancelable(item, now) {
   return Date.parse(item.startAt) > now && (item.status === 'PENDING_APPROVAL' ||
     (item.status === 'PENDING_PAYMENT' && Date.parse(item.expiresAt) > now))

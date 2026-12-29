@@ -166,7 +166,6 @@
 .account-history-heading h2 { margin-bottom: 5px; }
 .account-history-heading p { color: var(--muted); font-size: .9rem; }
 .account-history-heading > strong { color: #314e78; font-size: .87rem; }
-.account-filters { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 16px; }
 .account-history .pagination { flex-wrap: wrap; margin: 22px 0 0; }
 .account-history .pagination a { min-width: 32px; padding: 6px 8px; text-align: center; }
 .admin-reservation-filters { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; margin-bottom: 16px; }
@@ -178,20 +177,6 @@
 .admin-member-list .account-history-space { grid-column: 1; }
 .admin-member-list .account-history-space p { overflow-wrap: anywhere; }
 .admin-member-badges { display: flex; flex-wrap: wrap; gap: 5px; }
-.account-filters select { margin-left: auto; width: auto; cursor: pointer; }
-.account-filters select,
-.account-filters button {
-  min-height: 36px;
-  padding: 6px 13px;
-  border: 1px solid var(--account-border);
-  border-radius: 20px;
-  background: #fff;
-  color: #425570;
-  font-size: .85rem;
-  font-weight: 700;
-}
-.account-filters button:hover { background: #f4f8ff; }
-.account-filters button[aria-pressed="true"] { border-color: #a5c5f5; background: #eaf3ff; color: #154982; }
 .account-history-list { display: grid; gap: 9px; margin: 0; padding: 0; list-style: none; }
 .account-history-list li {
   display: grid;
@@ -206,6 +191,32 @@
 .account-history-space h3 { margin-top: 5px; overflow-wrap: anywhere; }
 .account-history-space p { margin-top: 3px; color: var(--muted); font-size: .85rem; }
 .account-history-actions { display: grid; justify-items: end; gap: 8px; }
+.reservation-tabs { display: flex; gap: 22px; margin-bottom: 18px; border-bottom: 1px solid var(--account-border); }
+.reservation-tabs a { margin-bottom: -1px; padding: 8px 2px 11px; border-bottom: 3px solid transparent; color: #52647f; font-size: .95rem; font-weight: 700; white-space: nowrap; }
+.reservation-tabs a:hover { color: var(--blue-dark); }
+.reservation-tabs a[aria-current="page"] { border-color: var(--blue); color: var(--blue-dark); }
+.reservation-tabs span { font-size: .85rem; font-variant-numeric: tabular-nums; }
+.reservation-cards, .reservation-rows { display: grid; margin: 0; padding: 0; list-style: none; }
+.reservation-cards { gap: 14px; }
+.reservation-card { display: grid; grid-template-columns: 210px minmax(0, 1fr); overflow: hidden; border: 1px solid var(--account-border); border-radius: 15px; }
+.reservation-card img { height: 100%; min-height: 190px; }
+.reservation-card-body { padding: 18px 20px; color: var(--muted); font-size: .9rem; }
+.reservation-card-body p + p { margin-top: 3px; }
+.reservation-when { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 9px; }
+.reservation-when strong { color: var(--blue-dark); font-size: 1.2rem; font-variant-numeric: tabular-nums; }
+.reservation-when.urgent strong { color: #b3203f; }
+.reservation-card h3 { margin-top: 6px; color: var(--ink); font-size: 1.08rem; overflow-wrap: anywhere; }
+.reservation-card .reservation-time { margin-top: 3px; color: var(--ink); font-size: .98rem; font-weight: 650; }
+.reservation-actions { display: flex; flex-wrap: wrap; gap: 7px; }
+.reservation-card .reservation-actions { margin-top: 14px; }
+.reservation-row { display: grid; grid-template-columns: minmax(0, 1fr) auto 178px; align-items: center; gap: 8px 20px; padding: 15px 4px; }
+.reservation-row + .reservation-row { border-top: 1px solid #ecf0f6; }
+.reservation-row h3 { overflow-wrap: anywhere; }
+.reservation-row h3 svg { margin-left: 3px; vertical-align: -2px; color: #647794; }
+.reservation-row h3 a:hover { color: var(--blue-dark); }
+.reservation-row p { margin-top: 4px; color: var(--muted); font-size: .87rem; }
+.reservation-row .badge { margin-right: 4px; }
+.reservation-row .reservation-actions { justify-content: flex-end; }
 .account-history-detail { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; align-items: start; }
 .account-history-detail > .panel,
 .account-history-detail > .account-panel { padding: 17px; box-shadow: none; }
@@ -244,6 +255,14 @@
   .account-shortcut-copy > span { font-size: .78rem; }
   .account-shortcut > svg { width: 13px; }
   .account-overview { grid-template-columns: minmax(0, 1fr); }
+  .reservation-tabs { justify-content: space-between; gap: 8px; }
+  .reservation-tabs a { font-size: .9rem; }
+  .reservation-card { grid-template-columns: minmax(0, 1fr); }
+  .reservation-card img { height: 130px; min-height: 0; }
+  .reservation-card-body { padding: 15px 16px 16px; }
+  .reservation-card .button { flex: 1; min-height: 42px; }
+  .reservation-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .reservation-row > div:first-child { grid-column: 1 / -1; }
   .account-history-list li { grid-template-columns: 59px minmax(0, 1fr); gap: 10px; }
   .account-history-photo { height: 65px; }
   .account-history-actions { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; padding-top: 9px; border-top: 1px solid #ecf0f6; }
