@@ -1,8 +1,10 @@
 import { useLanguage } from '../i18n/language'
 import { useState } from 'react'
 import { login, sendEmailCode, signUp, verifyEmailCode } from '../api/roomit'
+import Redirect from '../components/Redirect'
 import { Link, Notice } from '../components/ui'
 import { navigate } from '../lib/navigation'
+import { toast } from '../lib/toast'
 
 function Signup() {
   const { t } = useLanguage()
@@ -12,7 +14,6 @@ function Signup() {
   const [sent, setSent] = useState(false)
   const [status, setStatus] = useState(null)
   const [busy, setBusy] = useState(false)
-  const [complete, setComplete] = useState(false)
 
   async function run(action) {
     setBusy(true)
@@ -31,11 +32,11 @@ function Signup() {
     const fields = Object.fromEntries(new FormData(event.currentTarget))
     run(async () => {
       await signUp({ ...fields, email, verificationToken: token })
-      setComplete(true)
+      toast('회원가입이 완료됐어요. 로그인해 주세요.')
+      navigate('/login', { replace: true })
     })
   }
 
-  if (complete) return <><Notice>{t('회원가입이 완료됐어요.')}</Notice><Link to="/" className="button full">{t('홈으로')}</Link></>
   return <form onSubmit={submit}>
     <label>{t('이메일')}<input type="email" name="email" value={email} readOnly={busy} required maxLength={100} autoComplete="email" onChange={(event) => {
       setEmail(event.target.value)
@@ -100,17 +101,12 @@ function Login({ onLogin, returnTo }) {
 export default function AuthPage({ signup, memberName, onLogin, returnTo }) {
   const { t } = useLanguage()
   const destination = returnTo?.startsWith('/') && !returnTo.startsWith('//') && !/[\\\s]/.test(returnTo) ? returnTo : '/'
-  let content = <Login onLogin={onLogin} returnTo={destination} />
-  if (signup) content = <Signup />
-  else if (memberName) content = <>
-    <Notice>{t('{name}님으로 로그인되어 있어요.', { name: memberName })}</Notice>
-    <div className="action-row"><Link to={destination} className="button">{destination === '/' ? t('홈으로') : t('이전 화면으로')}</Link></div>
-  </>
+  if (memberName) return <Redirect to={destination} />
 
   return <div className="container page">
     <section className="panel auth">
       <h1>{signup ? t('회원가입') : t('로그인')}</h1>
-      {content}
+      {signup ? <Signup /> : <Login onLogin={onLogin} returnTo={destination} />}
     </section>
   </div>
 }

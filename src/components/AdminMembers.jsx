@@ -4,6 +4,7 @@ import { useLanguage } from '../i18n/language'
 import { dateLabel } from '../lib/format'
 import { navigate } from '../lib/navigation'
 import Pagination from './Pagination'
+import { toast } from '../lib/toast'
 import { Empty, Link, Notice } from './ui'
 
 const roles = { USER: '일반 회원', BRANCH_ADMIN: '지점 관리자', ADMIN: '관리자' }
@@ -104,7 +105,6 @@ export default function AdminMembers({ auth, params }) {
   const state = Object.hasOwn(states, stateParam) ? stateParam : ''
   const [result, setResult] = useState(null)
   const [error, setError] = useState('')
-  const [notice, setNotice] = useState('')
   const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
@@ -123,7 +123,7 @@ export default function AdminMembers({ auth, params }) {
   }
 
   function onSave(updated) {
-    setNotice('회원 변경 사항을 저장했어요.')
+    toast('회원 변경 사항을 저장했어요.')
     setResult((previous) => ({ ...previous, content: previous.content.map((member) => member.id === updated.id ? updated : member) }))
     setAttempt((value) => value + 1)
     if (updated.id === memberId) retryMemberProfile()
@@ -144,7 +144,6 @@ export default function AdminMembers({ auth, params }) {
       <button className="button small secondary" type="submit">{t('검색')}</button>
       {(keyword || state) && <Link to={membersUrl(0)} className="button small secondary">{t('필터 초기화')}</Link>}
     </form>
-    {notice && <Notice>{notice}</Notice>}
     {error ? <>
       <Notice error>{error}</Notice>
       <div className="action-row"><button type="button" className="button secondary" onClick={() => {

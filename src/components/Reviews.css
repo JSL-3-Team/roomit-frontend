@@ -25,3 +25,8 @@
 .reservation-review { grid-column: 1 / -1; }
 .reservation-review > div:not(.review-actions) { width: 100%; }
 .reservation-review > h3 { margin-bottom: 0; }
+.review-photos { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; padding: 0; list-style: none; }
+.review-photos li, .review-list .review-photos li { padding: 0; border: 0; }
+.review-photos img { width: 96px; height: 72px; border-radius: 6px; background: var(--pale); }
+.review-photo-field { margin-bottom: 16px; }
+.review-photo-field legend { margin-bottom: 8px; }

@@ -67,7 +67,7 @@ export function restoreMemberSession() {
   return restoreAttempt
 }
 
-export function logoutMember() {
+export function logoutMember(beforeSignOut) {
   const session = getMemberSession()
   if (!session) return
 
@@ -79,7 +79,10 @@ export function logoutMember() {
       headers: refreshHeaders,
       accessToken: credentials.expiresAt > Date.now() ? credentials.accessToken : undefined,
     })
-    if (getMemberSession() === session) setMemberSession(null)
+    if (getMemberSession() === session) {
+      beforeSignOut?.()
+      setMemberSession(null)
+    }
   }).finally(() => {
     logoutInFlight = undefined
   })
@@ -129,6 +132,8 @@ export async function updateBranch(id, body, accessToken) {
 }
 export const updateBranchStatus = (id, status, accessToken) =>
   api('/admin' + branchPath(id) + '/status', { method: 'PATCH', body: { status }, accessToken })
+export const getBranchAdmin = (id, accessToken, signal) =>
+  api('/admin' + branchPath(id) + '/admin-member', { accessToken, signal })
 export async function updateBranchAdmin(id, branchAdminMemberId, accessToken) {
   const saved = await api('/admin' + branchPath(id) + '/admin-member', {
     method: 'PATCH', body: { branchAdminMemberId }, accessToken,
@@ -137,11 +142,15 @@ export async function updateBranchAdmin(id, branchAdminMemberId, accessToken) {
     throw new Error('지점 관리자 지정 결과를 서버 응답에서 확인할 수 없어요.')
   }
 }
-export function uploadBranchImages(id, files, accessToken) {
+function uploadImages(path, files, accessToken) {
   const body = new FormData()
   for (const file of files) body.append('files', file)
-  return api('/branch-admin' + branchPath(id) + '/images', { body, accessToken })
+  return api(path + '/images', { body, accessToken })
 }
+const deleteImage = (path, imageId, accessToken) =>
+  api(path + '/images/' + encodeURIComponent(imageId), { method: 'DELETE', accessToken })
+export const uploadBranchImages = (id, files, accessToken) =>
+  uploadImages('/branch-admin' + branchPath(id), files, accessToken)
 export const listSpaces = (id, signal) => api(branchPath(id) + '/spaces', { signal })
 export const getSpace = (id, signal) => api(spacePath(id), { signal })
 // 전체 관리자와 지점 관리자는 공간을 저장하는 주소가 다르다.
@@ -149,6 +158,11 @@ export const createSpace = (branchId, body, { isAdmin, accessToken }) =>
   api((isAdmin ? '/admin' : '/branch-admin') + branchPath(branchId) + '/spaces', { body, accessToken })
 export const updateSpace = (branchId, id, body, { isAdmin, accessToken }) =>
   api(isAdmin ? '/admin' + spacePath(id) : '/branch-admin' + branchPath(branchId) + spacePath(id), { method: 'PUT', body, accessToken })
+// 공간 사진은 전체 관리자도 지점 관리자와 같은 주소를 쓴다.
+export const uploadSpaceImages = (branchId, id, files, accessToken) =>
+  uploadImages('/branch-admin' + branchPath(branchId) + spacePath(id), files, accessToken)
+export const deleteSpaceImage = (branchId, id, imageId, accessToken) =>
+  deleteImage('/branch-admin' + branchPath(branchId) + spacePath(id), imageId, accessToken)
 export const getOperatingHours = (id, signal) => api(branchPath(id) + '/operating-hours', { signal })
 export const saveOperatingHours = (id, body, accessToken) => api('/branch-admin' + branchPath(id) + '/operating-hours', { method: 'PUT', body, accessToken })
 export const listHolidays = (id, range, signal) => api(branchPath(id) + '/holidays?' + new URLSearchParams(range), { signal })
@@ -184,6 +198,10 @@ export const updateReview = (id, body, accessToken) =>
   api(reviewsPath + '/' + encodeURIComponent(id), { method: 'PATCH', body, accessToken })
 export const deleteReview = (id, accessToken) =>
   api(reviewsPath + '/' + encodeURIComponent(id), { method: 'DELETE', accessToken })
+export const uploadReviewImages = (id, files, accessToken) =>
+  uploadImages(reviewsPath + '/' + encodeURIComponent(id), files, accessToken)
+export const deleteReviewImage = (id, imageId, accessToken) =>
+  deleteImage(reviewsPath + '/' + encodeURIComponent(id), imageId, accessToken)
 const adminReservationsPath = '/admin/reservations'
 export function listAdminReservations(accessToken, { page, size, sort, memberId }, signal) {
   const params = new URLSearchParams({ page, size, sort })

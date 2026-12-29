@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { createHoliday, deleteHoliday, listHolidays } from '../api/roomit'
 import { useLanguage } from '../i18n/language'
 import { dateLabel, today } from '../lib/format'
+import { toast } from '../lib/toast'
 import { Notice } from './ui'
 
 function oneYearLater(date) {
@@ -15,7 +16,7 @@ export default function BranchHolidays({ branchId, auth }) {
   const { locale, t } = useLanguage()
   const [state, setState] = useState(null)
   const [busy, setBusy] = useState(false)
-  const [feedback, setFeedback] = useState(null)
+  const [addError, setAddError] = useState('')
 
   useEffect(() => {
     const controller = new AbortController()
@@ -28,15 +29,15 @@ export default function BranchHolidays({ branchId, auth }) {
     return () => controller.abort()
   }, [branchId])
 
-  async function run(action, message) {
+  async function run(action, message, showError) {
     if (busy) return
     setBusy(true)
-    setFeedback(null)
+    setAddError('')
     try {
       await action()
-      setFeedback({ text: message })
+      toast(message)
     } catch (error) {
-      setFeedback({ text: error.message, error: true })
+      showError(error.message)
     } finally {
       setBusy(false)
     }
@@ -50,7 +51,7 @@ export default function BranchHolidays({ branchId, auth }) {
       const saved = await createHoliday(branchId, { date: fields.get('date'), reason: fields.get('reason').trim() || null }, auth.accessToken)
       setState(({ holidays }) => ({ holidays: [...holidays, saved].sort(byDate) }))
       form.reset()
-    }, '휴무일을 등록했어요.')
+    }, '휴무일을 등록했어요.', setAddError)
   }
 
   return <section className="console-panel">
@@ -61,14 +62,14 @@ export default function BranchHolidays({ branchId, auth }) {
         <label>{t('사유 (선택)')}<input name="reason" maxLength={255} disabled={busy} /></label>
         <button type="submit" className="button" disabled={busy}>{t('추가')}</button>
       </form>
-      {feedback && <Notice error={feedback.error}>{feedback.text}</Notice>}
+      {addError && <Notice error>{addError}</Notice>}
       {state.holidays.length ? <ul className="holiday-list">{state.holidays.map((holiday) => <li key={holiday.id}>
         <strong>{dateLabel(holiday.date, locale)}</strong><span>{holiday.reason}</span>
         <button type="button" className="console-link" disabled={busy} aria-label={t('{date} 휴무 삭제', { date: dateLabel(holiday.date, locale) })}
           onClick={() => run(async () => {
             await deleteHoliday(branchId, holiday.id, auth.accessToken)
             setState(({ holidays }) => ({ holidays: holidays.filter((item) => item.id !== holiday.id) }))
-          }, '휴무일을 삭제했어요.')}>{t('삭제')}</button>
+          }, '휴무일을 삭제했어요.', (message) => toast(message, { error: true }))}>{t('삭제')}</button>
       </li>)}</ul> : <div className="console-empty"><strong>{t('등록된 휴무일이 없어요.')}</strong></div>}
     </>}
   </section>

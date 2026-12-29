@@ -7,6 +7,8 @@ import BranchPhoto from '../components/BranchPhoto'
 import { Icon, Link, Notice } from '../components/ui'
 import { reservationStatus } from '../lib/booking'
 import { dateLabel, hoursLabel } from '../lib/format'
+import { navigate } from '../lib/navigation'
+import { toast } from '../lib/toast'
 import './MyPage.css'
 
 const sections = {
@@ -15,14 +17,13 @@ const sections = {
   payments: { title: '결제 내역', icon: 'card', description: '결제 금액과 상세 정보를 확인해요.' },
 }
 
-function MemberProfile({ auth, onWithdraw }) {
+function MemberProfile({ auth }) {
   const { locale, t } = useLanguage()
   const { memberProfile: member, retryMemberProfile, updateMemberProfile, withdrawMember } = auth
   const dialog = useRef(null)
   const [action, setAction] = useState(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const [saved, setSaved] = useState(false)
   const editing = action === 'edit'
 
   useEffect(() => {
@@ -30,7 +31,6 @@ function MemberProfile({ auth, onWithdraw }) {
   }, [action])
 
   function open(action) {
-    setSaved(false)
     setError('')
     setAction(action)
   }
@@ -54,11 +54,12 @@ function MemberProfile({ auth, onWithdraw }) {
     try {
       if (editing) {
         await updateMemberProfile({ currentPassword, name, phoneNumber, newPassword })
-        setSaved(true)
         dialog.current?.close()
+        toast('회원 정보를 수정했어요.')
       } else {
         await withdrawMember(currentPassword)
-        onWithdraw()
+        toast('회원탈퇴가 완료됐어요.')
+        navigate('/', { replace: true })
       }
     } catch (error) {
       setError(error instanceof TypeError ? '서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.' : error.message)
@@ -86,7 +87,6 @@ function MemberProfile({ auth, onWithdraw }) {
         <dd>{value || t('정보 없음')}</dd>
       </div>)}
     </dl>
-      {saved && <Notice>{t('회원 정보를 수정했어요.')}</Notice>}
       {auth.canManageProfile && <div className="action-row account-profile-actions">
         <button type="button" className="button small secondary" onClick={() => open('edit')}>{t('정보 수정')}</button>
         <button type="button" className="button small danger" onClick={() => open('withdraw')}>{t('회원탈퇴')}</button>
@@ -173,12 +173,11 @@ function NextBooking({ item, checking, available }) {
   </section>
 }
 
-function SignedInAccount({ section, id, auth, onWithdraw, page, sort, filter }) {
+function SignedInAccount({ section, id, auth, page, sort, filter }) {
   const { t } = useLanguage()
   const [now, setNow] = useState(Date.now)
   const [result, setResult] = useState(null)
   const [attempt, setAttempt] = useState(0)
-  const [notice, setNotice] = useState(null)
   const { accessToken } = auth
   const profile = section === 'profile'
   const payments = section === 'payments'
@@ -245,7 +244,6 @@ function SignedInAccount({ section, id, auth, onWithdraw, page, sort, filter }) 
     const title = id ? (payments ? '결제 상세' : '예약 상세') : sections[section].title
     if (!result || result.error) return <section className="account-panel">
       <h2>{t(title)}</h2>
-      {notice && <Notice error={notice.error}>{notice.message}</Notice>}
       {result?.error ? <>
         <Notice error>{t(payments ? '결제 내역을 불러올 수 없어요.' : '예약 내역을 불러올 수 없어요.')}</Notice>
         <div className="action-row">
@@ -258,14 +256,14 @@ function SignedInAccount({ section, id, auth, onWithdraw, page, sort, filter }) 
     </section>
 
     function reload(message, error = false) {
-      setNotice({ message, error })
+      toast(message, { error })
       setResult(null)
       setAttempt((value) => value + 1)
     }
 
     const items = payments ? result.items : result.items.map((item) => ({ ...item, displayStatus: reservationStatus(item, now) }))
     return <AccountHistory section={section} id={id} items={items} page={page} sort={sort} filter={filter}
-      accessToken={accessToken} now={now} notice={notice} reload={reload} bookingPayment={result.bookingPayment}
+      accessToken={accessToken} now={now} reload={reload} bookingPayment={result.bookingPayment}
       totalElements={result.totalElements} totalPages={result.totalPages} />
   }
 
@@ -275,7 +273,7 @@ function SignedInAccount({ section, id, auth, onWithdraw, page, sort, filter }) 
     <ActivityLinks reservations={result?.totalElements} />
     <div className="account-overview">
       <NextBooking item={Date.parse(nextBooking?.startAt) > now ? nextBooking : null} checking={!result} available={!result?.error} />
-      <MemberProfile auth={auth} onWithdraw={onWithdraw} />
+      <MemberProfile auth={auth} />
     </div>
   </>
 }
@@ -287,7 +285,6 @@ export default function MyPage({ section, id, auth, params }) {
   const sort = params.get('sort') === 'OLDEST' ? 'OLDEST' : 'LATEST'
   const status = params.get('status')
   const filter = section === 'reservations' && ['CONFIRMED', 'PENDING_APPROVAL', 'PENDING_PAYMENT', 'COMPLETED'].includes(status) ? status : 'all'
-  const [withdrawn, setWithdrawn] = useState(false)
   const path = `/mypage/${section}${id ? '/' + id : ''}`
   const loginPath = '/login?' + new URLSearchParams({ returnTo: params.size ? path + '?' + params : path })
 
@@ -304,9 +301,7 @@ export default function MyPage({ section, id, auth, params }) {
       </nav>
       <div className="account-main">
         {auth.accessToken ? <SignedInAccount key={JSON.stringify([auth.accessToken, section, id, page, sort, filter])}
-          page={page} sort={sort} filter={filter} section={section} id={id} auth={auth}
-          onWithdraw={() => setWithdrawn(true)} /> : <>
-          {withdrawn && <Notice>{t('회원탈퇴가 완료됐어요.')}</Notice>}
+          page={page} sort={sort} filter={filter} section={section} id={id} auth={auth} /> : <>
           <AccountBanner loginPath={loginPath} />
           {section === 'profile' ? <ActivityLinks /> : <section className="account-panel account-empty">
             <span className="account-icon"><Icon name={sections[section].icon} size={23} /></span>

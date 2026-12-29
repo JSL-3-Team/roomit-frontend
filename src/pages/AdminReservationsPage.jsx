@@ -8,6 +8,7 @@ import BranchPhoto from '../components/BranchPhoto'
 import CancelBooking from '../components/CancelBooking'
 import Pagination from '../components/Pagination'
 import { Empty, Icon, Link, Notice, Status } from '../components/ui'
+import { toast } from '../lib/toast'
 import { useLanguage } from '../i18n/language'
 import { isPendingReservationCancelable, reservationStatus } from '../lib/booking'
 import { dateLabel, hoursLabel, won } from '../lib/format'
@@ -41,7 +42,6 @@ function ManagedReservations({ accessToken, page, sort, memberId, tab, isAdmin }
   const [now, setNow] = useState(Date.now)
   const [result, setResult] = useState(null)
   const [attempt, setAttempt] = useState(0)
-  const [notice, setNotice] = useState(null)
   const [approvingId, setApprovingId] = useState(null)
   const legacyAdminList = isAdmin && tab.value === 'all'
   const adminRefundList = isAdmin && tab.value === 'refund'
@@ -63,7 +63,7 @@ function ManagedReservations({ accessToken, page, sort, memberId, tab, isAdmin }
   }, [])
 
   function reload(message, error = false) {
-    if (message) setNotice({ message, error })
+    if (message) toast(message, { error })
     setResult(null)
     setAttempt((value) => value + 1)
   }
@@ -108,7 +108,6 @@ function ManagedReservations({ accessToken, page, sort, memberId, tab, isAdmin }
       </select></label>
     </form>
     {filterError && <Notice error>{t('올바른 회원 번호를 입력해 주세요.')}</Notice>}
-    {notice && <Notice error={notice.error}>{notice.message}</Notice>}
     {!result ? <Notice>{t('예약 내역을 불러오는 중이에요.')}</Notice> : result.error ? <>
       <Notice error>{t('예약 내역을 불러올 수 없어요.')}</Notice>
       <div className="action-row"><button className="button secondary" type="button" onClick={() => reload()}>{t('다시 시도')}</button></div>

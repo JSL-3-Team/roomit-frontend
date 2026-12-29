@@ -2,6 +2,8 @@ import { useId, useRef, useState } from 'react'
 import { createSpace, updateSpace } from '../api/roomit'
 import { useLanguage } from '../i18n/language'
 import { won } from '../lib/format'
+import { toast } from '../lib/toast'
+import SpacePhotosDialog from './SpacePhotosDialog'
 import { Notice } from './ui'
 
 function SpaceDialog({ branchId, space, auth, onSave, onClose }) {
@@ -49,22 +51,22 @@ function SpaceDialog({ branchId, space, auth, onSave, onClose }) {
 export default function BranchSpaces({ branchId, auth, setup }) {
   const { locale, t } = useLanguage()
   const [editing, setEditing] = useState(null)
-  const [feedback, setFeedback] = useState(null)
+  const [photoSpaceId, setPhotoSpaceId] = useState(null)
   const [togglingId, setTogglingId] = useState(null)
   const toggling = useRef(false)
   const { spaces = [], saveSpace } = setup
+  const photoSpace = spaces.find((space) => space.id === photoSpaceId)
 
   async function toggle(space) {
     if (toggling.current) return
     toggling.current = true
     setTogglingId(space.id)
-    setFeedback(null)
     const { name, capacity, priceHour } = space
     const status = space.status === 'AVAILABLE' ? 'UNAVAILABLE' : 'AVAILABLE'
     try {
       saveSpace(await updateSpace(branchId, space.id, { name, capacity, priceHour, status }, auth))
     } catch (error) {
-      setFeedback({ text: error.message, error: true })
+      toast(error.message, { error: true })
     } finally {
       toggling.current = false
       setTogglingId(null)
@@ -74,9 +76,8 @@ export default function BranchSpaces({ branchId, auth, setup }) {
   return <section className="console-panel">
     <div className="console-panel-head">
       <div><h2>{t('공간·요금')}</h2><p>{t('손님이 예약할 수 있는 방과 시간당 요금이에요.')}</p></div>
-      <button type="button" className="button small" onClick={() => { setFeedback(null); setEditing({}) }}>{t('공간 추가')}</button>
+      <button type="button" className="button small" onClick={() => setEditing({})}>{t('공간 추가')}</button>
     </div>
-    {feedback && <Notice error={feedback.error}>{feedback.text}</Notice>}
     {spaces.length ? <table className="console-table">
       <thead><tr><th>{t('공간 이름')}</th><th>{t('최대 인원')}</th><th>{t('시간당 요금')}</th><th>{t('예약 받기')}</th><th><span className="sr-only">{t('수정')}</span></th></tr></thead>
       <tbody>{spaces.map((space) => <tr key={space.id}>
@@ -85,13 +86,19 @@ export default function BranchSpaces({ branchId, auth, setup }) {
         <td data-label={t('시간당 요금')}>{won(space.priceHour, locale)}</td>
         <td data-label={t('예약 받기')}><button type="button" role="switch" className="switch" aria-checked={space.status === 'AVAILABLE'}
           aria-label={t('{name} 예약 받기', { name: space.name })} disabled={togglingId === space.id} onClick={() => toggle(space)} /></td>
-        <td data-action><button type="button" className="button small secondary" aria-label={t('{name} 수정', { name: space.name })}
-          onClick={() => { setFeedback(null); setEditing({ space }) }}>{t('수정')}</button></td>
+        <td data-action><button type="button" className="button small secondary" aria-label={t('{name} 사진', { name: space.name })}
+          onClick={() => setPhotoSpaceId(space.id)}>{t('사진 {count}장', { count: space.images?.length ?? 0 })}</button><button type="button" className="button small secondary" aria-label={t('{name} 수정', { name: space.name })}
+          onClick={() => setEditing({ space })}>{t('수정')}</button></td>
       </tr>)}</tbody>
     </table> : <div className="console-empty"><strong>{t('등록된 공간이 없어요.')}</strong><p>{t('공간을 추가해야 예약을 받을 수 있어요.')}</p></div>}
+    {photoSpace && <SpacePhotosDialog branchId={branchId} space={photoSpace} accessToken={auth.accessToken} onChange={saveSpace}
+      onClose={() => setPhotoSpaceId(null)} onSaved={() => {
+        setPhotoSpaceId(null)
+        toast('공간 사진을 저장했어요.')
+      }} />}
     {editing && <SpaceDialog branchId={branchId} space={editing.space} auth={auth} onClose={() => setEditing(null)} onSave={(space) => {
       saveSpace(space)
-      setFeedback({ text: editing.space ? '공간을 수정했어요.' : '공간을 등록했어요.' })
+      toast(editing.space ? '공간을 수정했어요.' : '공간을 등록했어요.')
       setEditing(null)
     }} />}
   </section>

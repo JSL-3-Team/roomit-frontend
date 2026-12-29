@@ -39,7 +39,7 @@ export default function App() {
   const { path, params } = useLocation()
   const auth = useAuthSession()
   return <Layout path={path} signedIn={Boolean(auth.memberName)} canManageReservations={auth.canManageReservations}
-    restoring={auth.restoring} logoutStatus={auth.logoutStatus} onLogout={auth.logout}>
+    restoring={auth.restoring} loggingOut={auth.loggingOut} onLogout={auth.logout}>
     {auth.restoring
       ? <div className="container page"><Notice>로그인 상태를 확인하고 있어요.</Notice></div>
       : screen(path, params, auth, t)}

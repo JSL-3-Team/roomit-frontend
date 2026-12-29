@@ -22,6 +22,7 @@ const symbols = {
   users: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m20 0v-2a4 4 0 0 0-3-4M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm7-8a4 4 0 0 1 0 8',
   calendar: 'M3 6h18v15H3zm0 5h18M8 3v6m8-6v6',
   check: 'm4 12 5 5L20 6',
+  alert: 'M12 6v7m0 4v.01',
   card: 'M2 5h20v14H2zm0 5h20m-16 5h4',
   list: 'M8 6h13M8 12h13M8 18h13M3 6h1m-1 6h1m-1 6h1',
   user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-8 9v-2a7 7 0 0 1 7-5h2a7 7 0 0 1 7 5v2',

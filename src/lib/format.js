@@ -13,6 +13,12 @@ const dateFormats = new Map(Object.values(languages).map(({ locale }) => [
   locale, new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone: 'Asia/Seoul' }),
 ]))
 export const today = () => seoulDate.format(new Date())
+// 오늘을 포함해 4주(28일) 안에 시작하는 예약만 받는다.
+export function lastBookingDate() {
+  const date = new Date(today() + 'T00:00:00Z')
+  date.setUTCDate(date.getUTCDate() + 27)
+  return date.toISOString().slice(0, 10)
+}
 export const dateLabel = (date, locale = 'ko-KR') => (dateFormats.get(locale) ?? dateFormats.get('ko-KR')).format(new Date(date))
 export const hoursLabel = (start, end) => seoulTime.format(new Date(start)) + '–' + seoulTime.format(new Date(end))
 export const slotLabel = (minutes) => String(Math.floor(minutes / 60)).padStart(2, '0') + ':' + String(minutes % 60).padStart(2, '0')

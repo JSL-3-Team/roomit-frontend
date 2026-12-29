@@ -63,6 +63,17 @@ em { font-style: normal; color: var(--blue-dark); }
 .badge.red { background: #ffe8ed; color: #a51c39; }
 .notice { background: #e3efff; border: 1px solid #d5e6fc; padding: 13px 16px; border-radius: 10px; line-height: 1.5; }
 .notice.error { color: #9e1736; background: #fff0f3; border-color: #f5ced8; }
+.toasts { position: fixed; z-index: 100; right: 24px; bottom: 24px; display: grid; gap: 10px; width: min(340px, calc(100% - 32px)); pointer-events: none; }
+.toast { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 14px 10px 14px 14px; border: 1px solid #d3e2f8; border-radius: 16px; background: #fff; color: var(--ink); font-size: .95rem; font-weight: 650; box-shadow: 0 8px 28px #183a7629; line-height: 1.45; overflow-wrap: anywhere; pointer-events: auto; animation: toast-in .25s ease-out; }
+.toast-icon { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; background: var(--blue); color: #fff; }
+.toast.error { border-color: #f5ced8; background: #fff0f3; color: #9e1736; }
+.toast.error .toast-icon { background: #9e1736; color: #fff; }
+.toast button { width: 28px; height: 28px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: inherit; font-size: 1.2rem; line-height: 1; opacity: .65; }
+.toast button:hover { background: var(--pale); opacity: 1; }
+.toast.error button:hover { background: #f5ced8; }
+@keyframes toast-in { from { opacity: 0; transform: translateX(calc(100% + 24px)); } }
+@media (max-width: 760px) { .toasts { right: 16px; bottom: 16px; } }
+@media (prefers-reduced-motion: reduce) { .toast { animation: none; } }
 .panel { min-width: 0; padding: 24px; border: 1px solid #d3e2f8; border-radius: 16px; background: #ffffffd9; box-shadow: var(--shadow); }
 .empty { padding: 45px 20px; text-align: center; background: #fff; border: 1px dashed #d5e0f0; border-radius: 13px; }
 .empty p { margin-top: 8px; color: var(--muted); }
@@ -218,6 +229,9 @@ em { font-style: normal; color: var(--blue-dark); }
 .booking-time-help { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; min-height: 25px; color: var(--muted); }
 .clear-time { border: 0; background: transparent; padding: 0; color: var(--blue-dark); font-size: .82rem; text-decoration: underline; white-space: nowrap; }
 .booking .notice { margin: 12px 0; }
+.booking .room-photos { margin-bottom: 16px; }
+.booking .room-photos .thumbs { margin-bottom: 0; }
+.booking .booking-period { margin: -8px 0 16px; color: var(--muted); font-size: .82rem; }
 .field-pair { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 9px; }
 .slot-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px; max-height: 141px; overflow: auto; padding: 4px; }
 .slot-grid button { border: 1px solid var(--line); border-radius: 6px; padding: 6px 2px; background: #fafdff; color: var(--ink); font-size: .79rem; }

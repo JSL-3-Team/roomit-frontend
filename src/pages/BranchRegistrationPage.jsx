@@ -16,16 +16,16 @@ import { useBranches } from '../data/useBranches'
 import useBranchSetup from '../data/useBranchSetup'
 import { branchAccessMessages, branchStatuses, branchStatusTones } from '../lib/branchAdmin'
 import { getBranchPhotos } from '../lib/branchPhotos'
+import { photoSaveError } from '../lib/imageFiles'
 import { memberRequestError } from '../lib/memberRequestError'
 import { navigate } from '../lib/navigation'
+import { toast } from '../lib/toast'
 import './BranchAdmin.css'
 import './MyPage.css'
 
 function photoUploadError(error) {
   if (error.status === 404 || error.status === 405) return '서버에서 지점 사진 업로드를 사용할 수 없어요.'
-  if (error.status === 413) return '사진 파일이 너무 커요. 용량을 줄여 다시 시도해 주세요.'
-  if (error instanceof TypeError) return '사진 업로드 결과를 확인할 수 없어요. 지점 상세에서 사진을 먼저 확인해 주세요.'
-  return error.message
+  return photoSaveError(error)
 }
 
 function BranchImagesForm({ branch, accessToken, initialFiles = [], initialError }) {
@@ -47,7 +47,7 @@ function BranchImagesForm({ branch, accessToken, initialFiles = [], initialError
       const photos = updated ? getBranchPhotos(updated) : []
       if (updated && photos.some((photo) => !savedPhotos.includes(photo))) {
         setSavedPhotos(photos)
-        setFeedback({ text: '지점 사진을 저장했어요.' })
+        toast('지점 사진을 저장했어요.')
       } else {
         setFeedback({ text: '업로드는 완료됐지만 저장된 사진을 조회할 수 없어요.', error: true })
       }
@@ -130,6 +130,7 @@ function BranchForm({ auth, branch, onSave }) {
           }
         }
         if (!assignmentError && !imageError && detailConfirmed) {
+          toast('지점을 등록했어요.')
           navigate('/branches/' + saved.id + '/edit?menu=spaces', { replace: true })
           return
         }
@@ -141,7 +142,8 @@ function BranchForm({ auth, branch, onSave }) {
         coordinates: branchCoordinates(saved.latitude, saved.longitude) ?? (saved.address === previous.address ? previous.coordinates : null),
       }))
       onSave?.(saved)
-      setFeedback(detailConfirmed ? { text: '지점 정보를 저장했어요.' }
+      if (editing && detailConfirmed) toast('지점 정보를 저장했어요.')
+      else setFeedback(detailConfirmed ? { text: '지점 정보를 저장했어요.' }
         : { text: '지점 정보는 저장됐지만, 상세주소 저장 여부는 서버 응답에서 확인할 수 없어요.', error: true })
     } catch (error) {
       const text = error.status === 401 ? t('로그인이 만료됐어요. 다시 로그인해 주세요.')
@@ -212,16 +214,15 @@ const menus = [
 function StatusControl({ branch, accessToken, onSave }) {
   const { t } = useLanguage()
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
 
   async function change(status) {
     if (status !== 'OPEN' && !window.confirm(t("지점을 '{status}' 상태로 바꾸면 새 예약을 받지 않아요. 바꿀까요?", { status: t(branchStatuses[status]) }))) return
     setBusy(true)
-    setError('')
     try {
       onSave(await updateBranchStatus(branch.id, status, accessToken))
+      toast('운영 상태를 바꿨어요.')
     } catch (failure) {
-      setError(failure.message)
+      toast(failure.message, { error: true })
     } finally {
       setBusy(false)
     }
@@ -231,7 +232,6 @@ function StatusControl({ branch, accessToken, onSave }) {
     <select aria-label={t('운영 상태')} value={branch.status} disabled={busy} data-status={branch.status} onChange={(event) => change(event.target.value)}>
       {Object.entries(branchStatuses).map(([value, label]) => <option key={value} value={value}>{t(label)}</option>)}
     </select>
-    {error && <Notice error>{error}</Notice>}
   </div>
 }
 

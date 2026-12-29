@@ -1,12 +1,14 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { getCurrentMember, logoutMember, restoreMemberSession, updateCurrentMember, withdrawCurrentMember } from '../api/roomit'
+import { navigate } from './navigation'
+import { toast } from './toast'
 import { getMemberSession, setMemberSession, subscribeToMemberSession } from './memberSession'
 
 export function useAuthSession() {
   const session = useSyncExternalStore(subscribeToMemberSession, getMemberSession)
   const [profile, setProfile] = useState(null)
   const [restoring, setRestoring] = useState(() => !getMemberSession())
-  const [logoutStatus, setLogoutStatus] = useState(null)
+  const [loggingOut, setLoggingOut] = useState(false)
   const currentProfile = session && profile?.session === session ? profile : null
 
   useEffect(() => {
@@ -47,12 +49,15 @@ export function useAuthSession() {
   }
 
   async function logout() {
-    setLogoutStatus('pending')
+    setLoggingOut(true)
     try {
-      await logoutMember()
-      setLogoutStatus(null)
+      // 로그인이 필요한 화면이 다시 로그인을 요구하지 않도록 세션을 지우기 직전에 홈으로 이동한다.
+      await logoutMember(() => navigate('/'))
+      toast('로그아웃했어요.')
     } catch {
-      setLogoutStatus('failed')
+      toast('로그아웃할 수 없어요. 다시 시도해 주세요.', { error: true })
+    } finally {
+      setLoggingOut(false)
     }
   }
 
@@ -73,7 +78,7 @@ export function useAuthSession() {
   const memberProfile = currentProfile?.member
   return {
     restoring,
-    logoutStatus,
+    loggingOut,
     memberName: memberProfile?.name ?? session?.name,
     memberId: memberProfile?.id ?? session?.memberId,
     memberProfile,

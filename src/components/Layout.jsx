@@ -1,7 +1,8 @@
 import { languages, setLanguage, useLanguage } from '../i18n/language'
-import { Icon, Link, Notice } from './ui'
+import Toasts from './Toasts'
+import { Icon, Link } from './ui'
 
-export default function Layout({ path, signedIn, canManageReservations, restoring, logoutStatus, onLogout, children }) {
+export default function Layout({ path, signedIn, canManageReservations, restoring, loggingOut, onLogout, children }) {
   const { language, t } = useLanguage()
   const managingBranch = path === '/admin/branches' || path === '/branches/new' || /^\/branches\/[^/]+\/edit$/.test(path)
   const searching = path.startsWith('/search/') || (path.startsWith('/branches') && !managingBranch) || path.startsWith('/payments')
@@ -23,7 +24,7 @@ export default function Layout({ path, signedIn, canManageReservations, restorin
           </select>
           {canManageReservations && <Link to="/admin/branches" className="button small" aria-current={managingBranch ? 'page' : undefined}>{t('지점 관리')}</Link>}
           {signedIn && <button type="button" className="button small secondary" onClick={onLogout}
-            disabled={logoutStatus === 'pending'}>{t('로그아웃')}</button>}
+            disabled={loggingOut}>{t('로그아웃')}</button>}
           {!signedIn && !restoring && <>
             <Link to="/login" className="button small secondary">{t('로그인')}</Link>
             <Link to="/signup" className="button small signup-link">{t('회원가입')}</Link>
@@ -31,10 +32,8 @@ export default function Layout({ path, signedIn, canManageReservations, restorin
         </div>
       </div>
     </header>
-    <main id="main-content">
-      {logoutStatus === 'failed' && <div className="container"><Notice error>로그아웃할 수 없어요. 다시 시도해 주세요.</Notice></div>}
-      {children}
-    </main>
+    <main id="main-content">{children}</main>
     <footer className="footer"><div className="container"><strong>roomit.</strong><span>{t('공간 대여 · 예약 서비스')}</span></div></footer>
+    <Toasts />
   </>
 }

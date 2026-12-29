@@ -2,14 +2,29 @@ import { useLanguage } from '../i18n/language'
 import { useEffect, useRef, useState } from 'react'
 import { createReservation, getAvailability } from '../api/roomit'
 import { navigate } from '../lib/navigation'
-import { currentTimestamp, slotAt, slotLabel, today, won } from '../lib/format'
+import { currentTimestamp, lastBookingDate, slotAt, slotLabel, today, won } from '../lib/format'
 import { bookingTimes, hour, isBookingAvailable } from '../lib/booking'
+import BranchPhoto from './BranchPhoto'
 import { Link, Notice } from './ui'
+
+const isBookingDate = (date) => /^\d{4}-\d{2}-\d{2}$/.test(date ?? '') && date >= today() && date <= lastBookingDate()
+
+function RoomPhotos({ room }) {
+  const { t } = useLanguage()
+  const [index, setIndex] = useState(0)
+  const photos = room.images ?? []
+  if (!photos.length) return null
+  return <div className="room-photos">
+    <BranchPhoto key={index} className="detail-photo" src={photos[index]} alt={t('{space} 공간 사진 {number}', { space: room.name, number: index + 1 })} />
+    {photos.length > 1 && <div className="thumbs">{photos.map((src, item) => <button type="button" key={src} aria-pressed={item === index}
+      aria-label={t('사진 {number}', { number: item + 1 })} onClick={() => setIndex(item)}><BranchPhoto src={src} /></button>)}</div>}
+  </div>
+}
 
 export default function BookingPanel({ branch, initialDate, auth }) {
   const { locale, t } = useLanguage()
   const [roomIndex, setRoomIndex] = useState(0)
-  const [date, setDate] = useState(/^\d{4}-\d{2}-\d{2}$/.test(initialDate ?? '') && initialDate >= today() ? initialDate : today())
+  const [date, setDate] = useState(() => isBookingDate(initialDate) ? initialDate : today())
   const [range, setRange] = useState(null)
   const [people, setPeople] = useState(1)
   const [error, setError] = useState('')
@@ -44,7 +59,7 @@ export default function BookingPanel({ branch, initialDate, auth }) {
   }, [room.id, date, availabilityKey])
 
   function available(start, end, currentTime = now) {
-    return isBookingAvailable({ date, start, end, now: currentTime, occupied, hours: hoursForDate })
+    return isBookingDate(date) && isBookingAvailable({ date, start, end, now: currentTime, occupied, hours: hoursForDate })
   }
 
   function clearSelection() {
@@ -88,11 +103,13 @@ export default function BookingPanel({ branch, initialDate, auth }) {
     <label>{t('공간 선택')}<select value={roomIndex} onChange={(event) => { setRoomIndex(Number(event.target.value)); setPeople(1); clearSelection() }}>
       {branch.rooms.map((option, index) => <option key={option.id} value={index}>{option.name} · {t('최대 {count}명', { count: option.capacity })}</option>)}
     </select></label>
+    <RoomPhotos key={room.id} room={room} />
     <div className="field-pair">
-      <label>{t('이용 날짜')}<input type="date" min={today()} value={date} required onChange={(event) => { setDate(event.target.value); clearSelection() }} /></label>
+      <label>{t('이용 날짜')}<input type="date" min={today()} max={lastBookingDate()} value={date} required onChange={(event) => { setDate(event.target.value); clearSelection() }} /></label>
       <label>{t('이용 인원')}{room.capacity > 30 ? <input type="number" min={1} max={room.capacity} value={people || ''} required onChange={(event) => setPeople(Number(event.target.value))} />
         : <select value={people} onChange={(event) => setPeople(Number(event.target.value))}>{Array.from({ length: room.capacity }, (_, index) => <option key={index} value={index + 1}>{t('{count}명', { count: index + 1 })}</option>)}</select>}</label>
     </div>
+    <p className="booking-period">{t('예약은 오늘부터 4주 이내만 가능해요.')}</p>
     <fieldset disabled={busy} aria-describedby="booking-time-help"><legend>{t('이용 시간')} <small>{t('1시간 단위')}</small></legend>
       <div className="booking-time-help">
         <small id="booking-time-help">{awaitingEnd ? t('종료 시각을 선택해 주세요.') : t('시작 시각과 종료 시각을 차례로 선택해 주세요.')}</small>

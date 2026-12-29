@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { getBranchReviewSummary, listBranchReviews } from '../api/roomit'
 import { useLanguage } from '../i18n/language'
 import { dateLabel } from '../lib/format'
+import ReviewPhotos from './ReviewPhotos'
 import { Link, Notice } from './ui'
 import './Reviews.css'
 
@@ -58,6 +59,7 @@ export default function BranchReviews({ branchId, accessToken, loginPath }) {
             <span><span className="star" aria-hidden="true">★ </span>{t('별점 {score}/5', { score: review.score })}</span>
           </div>
           {review.comment && <p className="review-comment">{review.comment}</p>}
+          <ReviewPhotos photos={review.imageUrls} />
         </li>)}
       </ul> : <p className="muted">{t(page ? '이 페이지에 리뷰가 없어요.' : '아직 등록된 리뷰가 없어요.')}</p>}
       {(page > 0 || result.hasNext) && <div className="review-heading" role="group" aria-label={t('리뷰 페이지')}>

@@ -58,7 +58,7 @@ function HistoryDetail({ item, path, payments, status, now, accessToken, reload,
   </div>
 }
 
-export default function AccountHistory({ section, id, items, page, sort, filter = 'all', totalElements, totalPages, now, accessToken, notice, reload, bookingPayment }) {
+export default function AccountHistory({ section, id, items, page, sort, filter = 'all', totalElements, totalPages, now, accessToken, reload, bookingPayment }) {
   const { locale, t } = useLanguage()
   const payments = section === 'payments'
   const base = '/mypage/' + section
@@ -74,7 +74,6 @@ export default function AccountHistory({ section, id, items, page, sort, filter 
   const item = id && items[0]
   if (id) return <section className="account-panel account-history">
     <h2>{title}</h2>
-    {notice && <Notice error={notice.error}>{notice.message}</Notice>}
     {item ? <HistoryDetail item={item} path={path} payments={payments} status={payments ? item.status : item.displayStatus}
       now={now} accessToken={accessToken} reload={reload} bookingPayment={bookingPayment} />
       : <div className="account-empty">
