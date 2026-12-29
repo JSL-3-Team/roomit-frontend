@@ -144,6 +144,8 @@ export async function api(path, options = {}) {
 }
 
 export const listBranches = (signal) => api('/branches', { signal })
+// 전체 관리자에게는 모든 지점, 지점 관리자에게는 맡은 지점만 내려준다.
+export const listManagedBranches = (accessToken, signal) => api('/branch-admin/branches', { accessToken, signal })
 const branchPath = (id) => '/branches/' + encodeURIComponent(id)
 const spacePath = (id) => '/spaces/' + encodeURIComponent(id)
 export const getBranch = (id, signal) => api(branchPath(id), { signal })
@@ -156,7 +158,10 @@ export async function updateBranch(id, body, accessToken) {
   return { ...saved, status: updated.status }
 }
 export const updateBranchStatus = (id, status, accessToken) =>
-  api('/admin' + branchPath(id) + '/status', { method: 'PATCH', body: { status }, accessToken })
+  api('/branch-admin' + branchPath(id) + '/status', { method: 'PATCH', body: { status }, accessToken })
+export const updateBranchPhone = (id, phoneNumber, accessToken) =>
+  api('/branch-admin' + branchPath(id) + '/phone-number', { method: 'PATCH', body: { phoneNumber }, accessToken })
+export const deleteBranch = (id, accessToken) => api('/admin' + branchPath(id), { method: 'DELETE', accessToken })
 export const getBranchAdmin = (id, accessToken, signal) =>
   api('/admin' + branchPath(id) + '/admin-member', { accessToken, signal })
 export async function updateBranchAdmin(id, branchAdminMemberId, accessToken) {
@@ -176,6 +181,8 @@ const deleteImage = (path, imageId, accessToken) =>
   api(path + '/images/' + encodeURIComponent(imageId), { method: 'DELETE', accessToken })
 export const uploadBranchImages = (id, files, accessToken) =>
   uploadImages('/branch-admin' + branchPath(id), files, accessToken)
+export const deleteBranchImage = (id, imageId, accessToken) =>
+  deleteImage('/branch-admin' + branchPath(id), imageId, accessToken)
 export const listSpaces = (id, signal) => api(branchPath(id) + '/spaces', { signal })
 export const getSpace = (id, signal) => api(spacePath(id), { signal })
 // 전체 관리자와 지점 관리자는 공간을 저장하는 주소가 다르다.
@@ -183,6 +190,8 @@ export const createSpace = (branchId, body, { isAdmin, accessToken }) =>
   api((isAdmin ? '/admin' : '/branch-admin') + branchPath(branchId) + '/spaces', { body, accessToken })
 export const updateSpace = (branchId, id, body, { isAdmin, accessToken }) =>
   api(isAdmin ? '/admin' + spacePath(id) : '/branch-admin' + branchPath(branchId) + spacePath(id), { method: 'PUT', body, accessToken })
+export const deleteSpace = (branchId, id, accessToken) =>
+  api('/branch-admin' + branchPath(branchId) + spacePath(id), { method: 'DELETE', accessToken })
 // 공간 사진은 전체 관리자도 지점 관리자와 같은 주소를 쓴다.
 export const uploadSpaceImages = (branchId, id, files, accessToken) =>
   uploadImages('/branch-admin' + branchPath(branchId) + spacePath(id), files, accessToken)
@@ -197,8 +206,6 @@ export const deleteHoliday = (id, holidayId, accessToken) =>
 export const getAvailability = (id, date, signal) => api('/space/availability/' + encodeURIComponent(id) + '?' + new URLSearchParams({ date }), { signal })
 const reservationsPath = '/user/reservations'
 export const createReservation = (body, accessToken) => api(reservationsPath, { body, accessToken })
-export const requestReservationApproval = (body, accessToken) =>
-  api(reservationsPath + '/approval-requests', { body, accessToken })
 export const listReservations = (accessToken, { page, size, sort }, signal) =>
   api(reservationsPath + '?' + new URLSearchParams({ page, size, sort }), { accessToken, signal })
 export const getReservation = (id, accessToken, signal) =>
@@ -206,11 +213,12 @@ export const getReservation = (id, accessToken, signal) =>
 export const cancelReservation = (id, accessToken) =>
   api(reservationsPath + '/' + encodeURIComponent(id) + '/cancel', { method: 'POST', accessToken })
 const reviewsPath = '/user/reviews'
-const branchReviewsPath = (id) => '/user' + branchPath(id) + '/reviews'
+// 로그인하지 않아도 리뷰를 볼 수 있다. 로그인하면 내가 쓴 리뷰인지도 함께 알려준다.
+const branchReviewsPath = (id, accessToken) => (accessToken ? '/user' : '') + branchPath(id) + '/reviews'
 export const getBranchReviewSummary = (id, accessToken, signal) =>
-  api(branchReviewsPath(id) + '/summary', { accessToken, signal })
+  api(branchReviewsPath(id, accessToken) + '/summary', { accessToken, signal })
 export const listBranchReviews = (id, page, accessToken, signal) =>
-  api(branchReviewsPath(id) + '?' + new URLSearchParams({ page, size: 5 }), { accessToken, signal })
+  api(branchReviewsPath(id, accessToken) + '?' + new URLSearchParams({ page, size: 5 }), { accessToken, signal })
 export async function findReservationReview(reservationId, accessToken, signal) {
   for (let page = 0; ; page++) {
     const result = await api(reviewsPath + '?' + new URLSearchParams({ page, size: 50 }), { accessToken, signal })
@@ -235,6 +243,29 @@ export const uploadReviewImages = (id, files, accessToken) =>
   uploadImages(reviewsPath + '/' + encodeURIComponent(id), files, accessToken)
 export const deleteReviewImage = (id, imageId, accessToken) =>
   deleteImage(reviewsPath + '/' + encodeURIComponent(id), imageId, accessToken)
+export const deleteAdminReview = (id, accessToken) =>
+  api('/admin/reviews/' + encodeURIComponent(id), { method: 'DELETE', accessToken })
+const commentsPath = (reviewId) => reviewsPath + '/' + encodeURIComponent(reviewId) + '/comments'
+const commentPath = (id) => '/review-comments/' + encodeURIComponent(id)
+export const listReviewComments = (reviewId, accessToken, signal) => api(commentsPath(reviewId), { accessToken, signal })
+export const createReviewComment = (reviewId, content, accessToken) => api(commentsPath(reviewId), { body: { content }, accessToken })
+export const updateReviewComment = (id, content, accessToken) =>
+  api('/user' + commentPath(id), { method: 'PATCH', body: { content }, accessToken })
+export const deleteReviewComment = (id, accessToken) => api('/user' + commentPath(id), { method: 'DELETE', accessToken })
+export const deleteAdminReviewComment = (id, accessToken) => api('/admin' + commentPath(id), { method: 'DELETE', accessToken })
+const myApplicationsPath = '/user/branch-admin-applications'
+export const applyForBranchAdmin = (body, accessToken) => api(myApplicationsPath, { body, accessToken })
+export const listMyBranchApplications = (accessToken, signal) => api(myApplicationsPath, { accessToken, signal })
+const applicationsPath = '/admin/branch-admin-applications'
+export function listBranchApplications(accessToken, { status, page, size }, signal) {
+  const params = new URLSearchParams({ page, size })
+  if (status) params.set('status', status)
+  return api(applicationsPath + '?' + params, { accessToken, signal })
+}
+export const approveBranchApplication = (id, accessToken) =>
+  api(applicationsPath + '/' + encodeURIComponent(id) + '/approve', { method: 'POST', accessToken })
+export const rejectBranchApplication = (id, rejectReason, accessToken) =>
+  api(applicationsPath + '/' + encodeURIComponent(id) + '/reject', { body: { rejectReason }, accessToken })
 const adminReservationsPath = '/admin/reservations'
 export function listAdminReservations(accessToken, { page, size, sort, memberId }, signal) {
   const params = new URLSearchParams({ page, size, sort })
@@ -243,16 +274,6 @@ export function listAdminReservations(accessToken, { page, size, sort, memberId 
 }
 export const cancelAdminReservation = (id, accessToken) =>
   api(adminReservationsPath + '/' + encodeURIComponent(id) + '/cancel', { method: 'POST', accessToken })
-const managedReservationsPath = '/branch-admin/reservations'
-export const listManagedReservations = (accessToken, { page, size, sort, tab, memberId }, signal) => {
-  const params = new URLSearchParams({ page, size, sort, tab })
-  if (memberId) params.set('memberId', memberId)
-  return api(managedReservationsPath + '?' + params, { accessToken, signal })
-}
-export const approveManagedReservation = (id, accessToken) =>
-  api(managedReservationsPath + '/' + encodeURIComponent(id) + '/approve', { method: 'POST', accessToken })
-export const refundManagedReservation = (id, body, accessToken) =>
-  api(managedReservationsPath + '/' + encodeURIComponent(id) + '/refund', { body, accessToken })
 const paymentsPath = '/user/payments'
 export const listPayments = (accessToken, signal) => api(paymentsPath, { accessToken, signal })
 export const preparePayment = (body, accessToken) => api(paymentsPath + '/prepare', { body, accessToken })
@@ -278,6 +299,8 @@ export const getAdminMember = (id, accessToken, signal) =>
   api(adminMembersPath + '/' + encodeURIComponent(id), { accessToken, signal })
 export const updateAdminMember = (id, body, accessToken) =>
   api(adminMembersPath + '/' + encodeURIComponent(id), { method: 'PATCH', body, accessToken })
+export const withdrawAdminMember = (id, accessToken) =>
+  api(adminMembersPath + '/' + encodeURIComponent(id), { method: 'DELETE', accessToken })
 export const sendEmailCode = (email) => api('/member/email/send', { body: { email } })
 export const verifyEmailCode = (email, code) => api('/member/email/verify', { body: { email, code } })
 export const signUp = (body) => api('/member/signup', { body })

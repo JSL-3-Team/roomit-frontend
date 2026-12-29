@@ -1,7 +1,8 @@
 import { useLanguage } from '../i18n/language'
-import { clockLabel, dayLabel, daysUntil, hoursLabel, won } from '../lib/format'
+import { clockLabel, dayLabel, daysUntil, hoursBetween, hoursLabel, won } from '../lib/format'
 import { reservationTabs, reviewPeriod } from '../lib/booking'
 import BranchPhoto from './BranchPhoto'
+import DirectionsLink from './DirectionsLink'
 import Pagination from './Pagination'
 import { Icon, Link, Status } from './ui'
 
@@ -12,16 +13,9 @@ const tabs = {
   canceled: { label: '취소·만료', empty: '취소되거나 만료된 예약이 없어요' },
 }
 
-function listUrl(tab, page = 0, id) {
-  const params = new URLSearchParams()
-  if (tab !== 'upcoming') params.set('tab', tab)
-  if (page > 0) params.set('page', page + 1)
-  return '/mypage/reservations' + (id ? '/' + id : '') + (params.size ? '?' + params : '')
-}
-
 function UpcomingCard({ item, now, detailUrl }) {
   const { locale, t } = useLanguage()
-  const { displayStatus: status, latitude, longitude } = item
+  const { displayStatus: status } = item
   const name = `${item.branchName} · ${item.roomName}`
   const start = Date.parse(item.startAt)
   const days = daysUntil(item.startAt, now)
@@ -36,15 +30,13 @@ function UpcomingCard({ item, now, detailUrl }) {
       <p className={'reservation-when' + (waitingPayment ? ' urgent' : '')}><strong>{when}</strong><Status value={status} /></p>
       <h3>{name}</h3>
       <p className="reservation-time">{dayLabel(item.startAt, locale)} {hoursLabel(item.startAt, item.endAt)}</p>
-      <p>{t('{count}시간', { count: Math.round((Date.parse(item.endAt) - start) / hourMs * 10) / 10 })} · {t('{count}명', { count: item.headcount })} · {won(item.totalPrice, locale)}</p>
+      <p>{t('{count}시간', { count: hoursBetween(item.startAt, item.endAt) })} · {t('{count}명', { count: item.headcount })} · {won(item.totalPrice, locale)}</p>
       {waitingPayment && <p>{t('시간 안에 결제하지 않으면 예약이 취소돼요.')}</p>}
       {status === 'CONFIRMED' && refundUntil > now &&
         <p>{t('{date} {time}까지 전액 환불할 수 있어요.', { date: dayLabel(refundUntil, locale), time: hoursLabel(refundUntil) })}</p>}
       <div className="reservation-actions">
         {waitingPayment && <Link className="button small" to={'/payments/checkout?' + new URLSearchParams({ reservationId: item.id })}>{t('결제하기')}</Link>}
-        {status === 'CONFIRMED' && Number.isFinite(latitude) && Number.isFinite(longitude) &&
-          <a className="button small secondary" target="_blank" rel="noreferrer" aria-label={t('{name} 길찾기', { name: item.branchName })}
-            href={`https://map.kakao.com/link/to/${encodeURIComponent(item.branchName)},${latitude},${longitude}`}><Icon name="pin" size={15} />{t('길찾기')}</a>}
+        {status === 'CONFIRMED' && <DirectionsLink booking={item} />}
         <Link className="button small secondary" to={detailUrl} aria-label={t('{name} 예약 상세 보기', { name })}>{t('예약 상세')}</Link>
       </div>
     </div>
@@ -70,28 +62,28 @@ function PastRow({ item, now, reviewedIds, detailUrl }) {
   </li>
 }
 
-export default function ReservationList({ tab, page, items, counts, totalPages, reviewedIds, now }) {
+export default function ReservationList({ tab, page, items, counts, totalPages, reviewedIds, now, href }) {
   const { locale, t } = useLanguage()
   const upcoming = tab === 'upcoming'
   return <section className="account-panel account-history">
     <h2>{t('예약 내역')}</h2>
     <nav className="reservation-tabs" aria-label={t('예약 구분')}>
-      {reservationTabs.map((key) => <Link key={key} to={listUrl(key)} aria-current={tab === key ? 'page' : undefined}>
+      {reservationTabs.map((key) => <Link key={key} to={href(key)} aria-current={tab === key ? 'page' : undefined}>
         {t(tabs[key].label)} <span>{counts[key].toLocaleString(locale)}</span>
       </Link>)}
     </nav>
     {!items.length ? <div className="account-empty">
       <span className="account-icon"><Icon name="calendar" size={24} /></span>
       <strong>{t(page ? '해당 페이지에 내역이 없어요' : tabs[tab].empty)}</strong>
-      {page ? <Link className="button secondary" to={listUrl(tab)}>{t('목록으로 돌아가기')}</Link>
+      {page ? <Link className="button secondary" to={href(tab)}>{t('목록으로 돌아가기')}</Link>
         : <Link to="/search/list" className="button secondary">{t('공간 둘러보기')} <Icon name="arrow" size={16} /></Link>}
     </div> : <ul className={upcoming ? 'reservation-cards' : 'reservation-rows'}>
       {items.map((item) => {
-        const detailUrl = listUrl(tab, page, item.id)
+        const detailUrl = href(tab, page, item.id)
         return upcoming ? <UpcomingCard key={item.id} item={item} now={now} detailUrl={detailUrl} />
           : <PastRow key={item.id} item={item} now={now} reviewedIds={reviewedIds} detailUrl={detailUrl} />
       })}
     </ul>}
-    {items.length > 0 && <Pagination page={page} totalPages={totalPages} href={(target) => listUrl(tab, target)} />}
+    {items.length > 0 && <Pagination page={page} totalPages={totalPages} href={(target) => href(tab, target)} />}
   </section>
 }

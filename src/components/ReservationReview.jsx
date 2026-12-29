@@ -6,6 +6,7 @@ import { dateLabel } from '../lib/format'
 import { maxPhotos, savePhotos } from '../lib/imageFiles'
 import { toast } from '../lib/toast'
 import BranchImagesField from './BranchImagesField'
+import ReviewComments from './ReviewComments'
 import ReviewPhotos from './ReviewPhotos'
 import { Link, Notice } from './ui'
 import './Reviews.css'
@@ -97,6 +98,7 @@ export default function ReservationReview({ booking, accessToken, now }) {
         </div>
         {review.comment && <p className="review-comment">{review.comment}</p>}
         <ReviewPhotos photos={review.imageUrls} />
+        <ReviewComments reviewId={review.id} canWrite accessToken={accessToken} />
       </div>}
       {!action && (review ? <div className="review-actions">
         {canEdit && <button type="button" className="button small secondary" onClick={() => open('edit')}>{t('리뷰 수정')}</button>}

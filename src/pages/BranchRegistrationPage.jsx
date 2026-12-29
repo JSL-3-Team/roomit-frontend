@@ -1,70 +1,106 @@
 import { useLanguage } from '../i18n/language'
 import { useCallback, useId, useState } from 'react'
 import { branchCoordinates } from '../api/kakaoMaps'
-import { createBranch, getBranch, updateBranch, updateBranchAdmin, updateBranchStatus, uploadBranchImages } from '../api/roomit'
+import { createBranch, deleteBranch, deleteBranchImage, updateBranch, updateBranchAdmin, updateBranchPhone, updateBranchStatus, uploadBranchImages } from '../api/roomit'
 import AdminOnly from '../components/AdminOnly'
 import BranchAdminForm from '../components/BranchAdminForm'
 import BranchHolidays from '../components/BranchHolidays'
 import BranchHours from '../components/BranchHours'
+import BranchReviews from '../components/BranchReviews'
+import ConfirmButton from '../components/ConfirmButton'
 import BranchPhoto from '../components/BranchPhoto'
 import BranchSpaces from '../components/BranchSpaces'
 import BranchAddressSearch from '../components/BranchAddressSearch'
 import BranchImagesField from '../components/BranchImagesField'
 import BranchMemberSearch from '../components/BranchMemberSearch'
-import { Empty, Link, Notice } from '../components/ui'
+import Redirect from '../components/Redirect'
+import { Link, Notice } from '../components/ui'
 import { useBranches } from '../data/useBranches'
 import useBranchSetup from '../data/useBranchSetup'
 import { branchAccessMessages, branchStatuses, branchStatusTones } from '../lib/branchAdmin'
 import { getBranchPhotos } from '../lib/branchPhotos'
-import { photoSaveError } from '../lib/imageFiles'
+import { photoSaveError, savePhotos } from '../lib/imageFiles'
 import { memberRequestError } from '../lib/memberRequestError'
 import { navigate } from '../lib/navigation'
 import { toast } from '../lib/toast'
 import './BranchAdmin.css'
 import './MyPage.css'
 
-function photoUploadError(error) {
-  if (error.status === 404 || error.status === 405) return '서버에서 지점 사진 업로드를 사용할 수 없어요.'
-  return photoSaveError(error)
-}
-
-function BranchImagesForm({ branch, accessToken, initialFiles = [], initialError }) {
+function BranchImagesForm({ branch, accessToken, initialFiles = [], initialError, onSave }) {
   const { t } = useLanguage()
   const [files, setFiles] = useState(initialFiles)
-  const [savedPhotos, setSavedPhotos] = useState(() => getBranchPhotos(branch))
-  const [feedback, setFeedback] = useState(initialError ? { text: initialError, error: true } : null)
+  const [photos, setPhotos] = useState(() => getBranchPhotos(branch))
+  const [removed, setRemoved] = useState([])
+  const [error, setError] = useState(initialError ?? '')
   const [busy, setBusy] = useState(false)
 
   async function submit(event) {
     event.preventDefault()
-    if (busy || !files.length) return
+    if (busy) return
     setBusy(true)
-    setFeedback(null)
-    try {
-      await uploadBranchImages(branch.id, files, accessToken)
+    setError('')
+    const result = await savePhotos({
+      photos, removed, files,
+      remove: (imageId) => deleteBranchImage(branch.id, imageId, accessToken),
+      upload: (images) => uploadBranchImages(branch.id, images, accessToken),
+    })
+    setPhotos(result.photos)
+    onSave?.({ images: result.photos, image: result.photos[0] })
+    setRemoved(removed.filter((url) => result.photos.includes(url)))
+    if (result.error) setError(result.error)
+    else {
       setFiles([])
-      const updated = await getBranch(branch.id).catch(() => null)
-      const photos = updated ? getBranchPhotos(updated) : []
-      if (updated && photos.some((photo) => !savedPhotos.includes(photo))) {
-        setSavedPhotos(photos)
-        toast('지점 사진을 저장했어요.')
-      } else {
-        setFeedback({ text: '업로드는 완료됐지만 저장된 사진을 조회할 수 없어요.', error: true })
-      }
-    } catch (error) {
-      setFeedback({ text: photoUploadError(error), error: true })
+      toast('지점 사진을 저장했어요.')
+    }
+    setBusy(false)
+  }
+
+  return <form onSubmit={submit}>
+    <fieldset disabled={busy}>
+      <BranchImagesField files={files} onChange={setFiles} savedPhotos={photos.filter((url) => !removed.includes(url))}
+        onRemoveSaved={(url) => setRemoved((previous) => [...previous, url])} />
+      {error && <Notice error>{error}</Notice>}
+      <div className="console-save">
+        {removed.length > 0 && <span>{t('저장하면 사진 {count}장이 삭제돼요.', { count: removed.length })}</span>}
+        <button type="submit" className="button" disabled={!files.length && !removed.length}>{busy ? t('저장 중…') : t('사진 저장')}</button>
+      </div>
+    </fieldset>
+  </form>
+}
+
+function BranchPhoneForm({ branch, accessToken, onSave }) {
+  const { t } = useLanguage()
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  async function submit(event) {
+    event.preventDefault()
+    if (busy) return
+    const phoneNumber = new FormData(event.currentTarget).get('phoneNumber').trim() || null
+    setBusy(true)
+    setError('')
+    try {
+      onSave(await updateBranchPhone(branch.id, phoneNumber, accessToken))
+      toast('전화번호를 저장했어요.')
+    } catch (failure) {
+      setError(failure.message)
     } finally {
       setBusy(false)
     }
   }
 
-  return <form onSubmit={submit}>
-    <fieldset disabled={busy}>
-      <BranchImagesField files={files} onChange={setFiles} savedPhotos={savedPhotos} />
-      {feedback && <Notice error={feedback.error}>{feedback.text}</Notice>}
-      <div className="console-save"><button type="submit" className="button" disabled={!files.length}>{busy ? t('사진 업로드 중…') : t('사진 저장')}</button></div>
-    </fieldset>
-  </form>
+  return <section className="console-panel">
+    <div className="console-panel-head"><div><h2>{t('기본 정보')}</h2><p>{t('지점 이름과 주소는 전체 관리자만 바꿀 수 있어요.')}</p></div></div>
+    <dl className="branch-facts">
+      <div><dt>{t('지점 이름')}</dt><dd>{branch.name}</dd></div>
+      <div><dt>{t('주소')}</dt><dd>{[branch.address, branch.addressDetail].filter(Boolean).join(' ')}</dd></div>
+    </dl>
+    <form onSubmit={submit} aria-busy={busy}>
+      <label>{t('전화번호 (선택)')}<input name="phoneNumber" type="tel" maxLength={20} defaultValue={branch.phoneNumber ?? ''} disabled={busy} /></label>
+      {error && <Notice error>{error}</Notice>}
+      <div className="console-save"><button type="submit" className="button" disabled={busy}>{t(busy ? '저장 중…' : '변경 사항 저장')}</button></div>
+    </form>
+  </section>
 }
 
 function BranchForm({ auth, branch, onSave }) {
@@ -83,6 +119,8 @@ function BranchForm({ auth, branch, onSave }) {
   const [manager, setManager] = useState(null)
   const [managerError, setManagerError] = useState('')
   const editing = Boolean(branch)
+  // 지점 관리자가 등록하면 서버가 본인을 담당자로 지정한다.
+  const needsManager = !editing && auth.isAdmin
   const selectAddress = useCallback(({ address, latitude, longitude }) => {
     setLocation((previous) => ({
       address,
@@ -93,7 +131,7 @@ function BranchForm({ auth, branch, onSave }) {
 
   async function submit(event) {
     event.preventDefault()
-    if (busy || !address || !coordinates || (!editing && !manager)) return
+    if (busy || !address || !coordinates || (needsManager && !manager)) return
     const fields = new FormData(event.currentTarget)
     const body = {
       name: fields.get('name').trim(),
@@ -113,7 +151,7 @@ function BranchForm({ auth, branch, onSave }) {
 
       if (!editing) {
         let assignmentError = ''
-        try {
+        if (manager) try {
           await updateBranchAdmin(saved.id, manager.id, auth.accessToken)
         } catch (error) {
           assignmentError = memberRequestError(error, '연결된 서버에서 지점 관리자를 지정할 수 없어요.')
@@ -125,7 +163,7 @@ function BranchForm({ auth, branch, onSave }) {
             await uploadBranchImages(saved.id, files, auth.accessToken)
             setFiles([])
           } catch (error) {
-            imageError = photoUploadError(error)
+            imageError = photoSaveError(error)
             setPhotoError(imageError)
           }
         }
@@ -175,7 +213,7 @@ function BranchForm({ auth, branch, onSave }) {
   </form>
   const save = <>
     {feedback && <Notice error={feedback.error}>{feedback.text}</Notice>}
-    <div className="console-save"><button type="submit" form={formId} className="button" disabled={busy || !address || !coordinates || (!editing && !manager)}>
+    <div className="console-save"><button type="submit" form={formId} className="button" disabled={busy || !address || !coordinates || (needsManager && !manager)}>
       {busy ? t('저장 중…') : editing ? t('변경 사항 저장') : t('지점 등록')}
     </button></div>
   </>
@@ -190,29 +228,32 @@ function BranchForm({ auth, branch, onSave }) {
     <section className="console-panel"><h2>{t('지점 사진')}</h2>
       <fieldset disabled={busy}><BranchImagesField files={files} onChange={setFiles} /></fieldset>
     </section>
-    <section className="console-panel"><h2>{t('지점 관리자')}</h2>
+    {needsManager && <section className="console-panel"><h2>{t('지점 관리자')}</h2>
       <BranchMemberSearch accessToken={auth.accessToken} selectedMemberId={manager?.id} onSelect={setManager} busy={busy} />
       {manager && <div className="branch-admin-selection branch-admin-assignment">
         <div aria-live="polite"><strong>{manager.name}</strong><p>{manager.email}</p></div>
         <button type="button" className="button small secondary" disabled={busy} onClick={() => setManager(null)}>{t('선택 취소')}</button>
       </div>}
-    </section>
-    {!manager && <p className="muted">{t('지점을 등록하려면 지점 관리자를 선택해 주세요.')}</p>}
+    </section>}
+    {needsManager && !manager && <p className="muted">{t('지점을 등록하려면 지점 관리자를 선택해 주세요.')}</p>}
     {save}
   </div>
 }
 
 const menus = [
-  { key: 'info', title: '기본 정보', adminOnly: true },
-  { key: 'photos', title: '지점 사진', adminOnly: true },
+  { key: 'info', title: '기본 정보' },
+  { key: 'photos', title: '지점 사진' },
   { key: 'spaces', title: '공간·요금' },
   { key: 'hours', title: '운영시간' },
   { key: 'holidays', title: '휴무일' },
+  { key: 'reviews', title: '리뷰' },
   { key: 'manager', title: '지점 관리자', adminOnly: true },
 ]
 
-function StatusControl({ branch, accessToken, onSave }) {
+function StatusControl({ branch, isAdmin, accessToken, onSave }) {
   const { t } = useLanguage()
+  // 운영 종료로 바꾸거나 종료한 지점을 다시 여는 일은 전체 관리자만 할 수 있다.
+  const options = Object.entries(branchStatuses).filter(([value]) => isAdmin || value !== 'TERMINATED')
   const [busy, setBusy] = useState(false)
 
   async function change(status) {
@@ -230,7 +271,7 @@ function StatusControl({ branch, accessToken, onSave }) {
 
   return <div className="branch-status">
     <select aria-label={t('운영 상태')} value={branch.status} disabled={busy} data-status={branch.status} onChange={(event) => change(event.target.value)}>
-      {Object.entries(branchStatuses).map(([value, label]) => <option key={value} value={value}>{t(label)}</option>)}
+      {options.map(([value, label]) => <option key={value} value={value}>{t(label)}</option>)}
     </select>
   </div>
 }
@@ -248,14 +289,25 @@ function BranchConsole({ initialBranch, auth, params }) {
   const setupPanel = (panel) => setup.loading ? <Notice>{t('지점 정보를 불러오는 중이에요.')}</Notice>
     : setup.error ? <Notice error>{setup.error}</Notice> : panel
   const panels = {
-    info: <BranchForm auth={auth} branch={branch} onSave={merge} />,
+    info: auth.isAdmin ? <>
+      <BranchForm auth={auth} branch={branch} onSave={merge} />
+      <section className="console-panel console-danger">
+        <div><h2>{t('지점 삭제')}</h2><p>{t('지점과 모든 공간이 함께 삭제돼요. 남은 예약이 있으면 삭제할 수 없어요.')}</p></div>
+        <ConfirmButton label="지점 삭제" description={t("'{name}' 지점을 삭제할까요? 삭제하면 되돌릴 수 없어요.", { name: branch.name })} action={async () => {
+          await deleteBranch(branch.id, auth.accessToken)
+          toast('지점을 삭제했어요.')
+          navigate('/admin/branches', { replace: true })
+        }} />
+      </section>
+    </> : <BranchPhoneForm branch={branch} accessToken={auth.accessToken} onSave={merge} />,
     photos: <section className="console-panel">
       <div className="console-panel-head"><div><h2>{t('지점 사진')}</h2><p>{t('첫 번째 사진이 목록과 지도에 대표로 보여요.')}</p></div></div>
-      <BranchImagesForm branch={initialBranch} accessToken={auth.accessToken} />
+      <BranchImagesForm branch={initialBranch} accessToken={auth.accessToken} onSave={merge} />
     </section>,
     spaces: setupPanel(<BranchSpaces branchId={branch.id} auth={auth} setup={setup} />),
     hours: setupPanel(<BranchHours branchId={branch.id} auth={auth} setup={setup} />),
     holidays: <BranchHolidays branchId={branch.id} auth={auth} />,
+    reviews: <section className="console-panel"><BranchReviews branchId={branch.id} auth={auth} /></section>,
     manager: <BranchAdminForm branch={initialBranch} accessToken={auth.accessToken} />,
   }
 
@@ -263,7 +315,7 @@ function BranchConsole({ initialBranch, auth, params }) {
     <header className="branch-head">
       <BranchPhoto src={branch.image} />
       <div><h1>{branch.name}</h1><p>{[branch.address, branch.addressDetail].filter(Boolean).join(' ')}</p></div>
-      {auth.isAdmin ? <StatusControl branch={branch} accessToken={auth.accessToken} onSave={merge} />
+      {auth.isAdmin || branch.status !== 'TERMINATED' ? <StatusControl branch={branch} isAdmin={auth.isAdmin} accessToken={auth.accessToken} onSave={merge} />
         : <span className={'badge ' + (branchStatusTones[branch.status] ?? 'gray')}>{t(branchStatuses[branch.status] ?? branch.status)}</span>}
       <Link to={'/branches/' + branch.id} className="button small secondary">{t('손님 화면 보기')}</Link>
     </header>
@@ -283,10 +335,10 @@ function BranchConsole({ initialBranch, auth, params }) {
 
 function BranchEditor({ id, auth, params }) {
   const { t } = useLanguage()
-  const { branches, loading, error } = useBranches(id)
+  const { branches, loading, error } = useBranches(id, auth.accessToken)
   if (loading) return <Notice>{t('지점 정보를 불러오는 중이에요.')}</Notice>
   if (error) return <Notice error>{error}</Notice>
-  if (!branches.length) return <Empty title={t('지점을 찾을 수 없어요.')} />
+  if (!branches.length) return <Redirect to="/admin/branches" message={auth.isAdmin ? '지점을 찾을 수 없어요.' : '맡은 지점만 관리할 수 있어요.'} error />
   return <BranchConsole initialBranch={branches[0]} auth={auth} params={params} />
 }
 
@@ -296,7 +348,7 @@ export default function BranchRegistrationPage({ auth, id, params }) {
   return <div className="container page console">
     <Link className="back-link" to="/admin/branches">{t('← 지점 관리')}</Link>
     {!id && <h1>{t('지점 등록')}</h1>}
-    <AdminOnly auth={auth} allowed={id ? auth.canManageReservations : auth.isAdmin} returnTo={path} {...branchAccessMessages}>
+    <AdminOnly auth={auth} allowed={auth.canManageBranches} returnTo={path} {...branchAccessMessages}>
       {id ? <BranchEditor id={id} auth={auth} params={params} /> : <BranchForm auth={auth} />}
     </AdminOnly>
   </div>

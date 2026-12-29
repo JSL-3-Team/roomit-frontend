@@ -2,7 +2,7 @@ import { languages, setLanguage, useLanguage } from '../i18n/language'
 import Toasts from './Toasts'
 import { Icon, Link } from './ui'
 
-export default function Layout({ path, signedIn, canManageReservations, restoring, loggingOut, onLogout, children }) {
+export default function Layout({ path, signedIn, isAdmin, canManageBranches, restoring, loggingOut, onLogout, children }) {
   const { language, t } = useLanguage()
   const managingBranch = path === '/admin/branches' || path === '/branches/new' || /^\/branches\/[^/]+\/edit$/.test(path)
   const searching = path.startsWith('/search/') || (path.startsWith('/branches') && !managingBranch) || path.startsWith('/payments')
@@ -15,14 +15,14 @@ export default function Layout({ path, signedIn, canManageReservations, restorin
         <nav className="main-nav" aria-label={t('메인 메뉴')}>
           {[['/', t('홈')], ['/search/map', t('공간 검색')], ['/mypage/profile', t('마이페이지')]].map(([to, label]) =>
             <Link key={to} to={to} aria-current={active === to ? 'page' : undefined}>{label}</Link>)}
-          {canManageReservations && <Link to="/manager" aria-current={['/manager', '/admin/reservations'].includes(active) ? 'page' : undefined}>{t('관리자')}</Link>}
+          {isAdmin && <Link to="/manager" aria-current={['/manager', '/admin/reservations'].includes(active) ? 'page' : undefined}>{t('관리자')}</Link>}
         </nav>
         <div className="header-actions">
           <Link to="/search/map" className="icon-button header-search" aria-label={t('대여 공간 검색')}><Icon name="search" /></Link>
           <select className="language-select" aria-label={t('언어')} value={language} onChange={(event) => setLanguage(event.target.value)}>
             {Object.entries(languages).map(([code, { name }]) => <option key={code} value={code} lang={code}>{name}</option>)}
           </select>
-          {canManageReservations && <Link to="/admin/branches" className="button small" aria-current={managingBranch ? 'page' : undefined}>{t('지점 관리')}</Link>}
+          {canManageBranches && <Link to="/admin/branches" className="button small" aria-current={managingBranch ? 'page' : undefined}>{t('지점 관리')}</Link>}
           {signedIn && <button type="button" className="button small secondary" onClick={onLogout}
             disabled={loggingOut}>{t('로그아웃')}</button>}
           {!signedIn && !restoring && <>

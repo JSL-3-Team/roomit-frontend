@@ -135,10 +135,6 @@ function BookingPage({ id, accessToken, complete }) {
       setAttempt((count) => count + 1)
     }}>{t('다시 시도')}</button></div>
   </div>
-  if (!complete && result.item.status === 'PENDING_APPROVAL') return <div className="container page">
-    <Notice>{t('관리자가 승인하면 결제할 수 있어요.')}</Notice>
-    <div className="action-row"><Link to={'/mypage/reservations/' + id} className="button secondary">{t('예약 내역 보기')}</Link></div>
-  </div>
   return complete ? <Complete item={result.item} /> : <Checkout item={result.item} accessToken={accessToken} />
 }
 

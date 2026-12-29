@@ -88,7 +88,7 @@ export function useAuthSession() {
     withdrawMember,
     accessToken: session?.accessToken,
     isAdmin: memberProfile?.role === 'ADMIN',
-    canManageReservations: ['ADMIN', 'BRANCH_ADMIN'].includes(memberProfile?.role),
+    canManageBranches: ['ADMIN', 'BRANCH_ADMIN'].includes(memberProfile?.role),
     checkingRole: Boolean(session && !currentProfile),
     roleUnavailable: Boolean(currentProfile?.unavailable),
     login,

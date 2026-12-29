@@ -1,9 +1,11 @@
 import { useLanguage } from '../i18n/language'
 import { useEffect, useRef, useState } from 'react'
-import { loadBooking, loadNextBooking, loadPaymentBookings, loadReservationTab, pageSize } from '../api/reservationHistory'
+import { loadBooking, loadNextBooking, loadPayment, loadPaymentTab, loadReservationTab, paymentTabs } from '../api/reservationHistory'
 import { listPayments } from '../api/roomit'
-import AccountHistory from '../components/AccountHistory'
 import BranchPhoto from '../components/BranchPhoto'
+import ManagerApplication from '../components/ManagerApplication'
+import PaymentHistory, { PaymentDetail } from '../components/PaymentHistory'
+import ReservationDetail from '../components/ReservationDetail'
 import ReservationList from '../components/ReservationList'
 import { Icon, Link, Notice } from '../components/ui'
 import { reservationStatus, reservationTabs } from '../lib/booking'
@@ -17,6 +19,8 @@ const sections = {
   reservations: { title: '예약 내역', icon: 'calendar', description: '예약 일정과 진행 상태를 확인해요.' },
   payments: { title: '결제 내역', icon: 'card', description: '결제 금액과 상세 정보를 확인해요.' },
 }
+
+const tabsOf = { profile: [''], reservations: reservationTabs, payments: paymentTabs }
 
 function MemberProfile({ auth }) {
   const { locale, t } = useLanguage()
@@ -187,28 +191,16 @@ function SignedInAccount({ section, id, auth, page, tab }) {
     const controller = new AbortController()
     const { signal } = controller
     async function load() {
-      if (payments) {
-        const all = await listPayments(accessToken, signal)
-        const selected = id ? all.find((item) => item.orderId === id)
-          ?? all.find((item) => String(item.reservationId) === id && item.approvedAt)
-          ?? all.find((item) => String(item.reservationId) === id) : null
-        const visible = id ? (selected ? [selected] : []) : all.slice(page * pageSize, (page + 1) * pageSize)
-        return {
-          items: await loadPaymentBookings(visible, accessToken, signal),
-          totalElements: all.length,
-          totalPages: Math.ceil(all.length / pageSize),
-        }
-      }
       if (profile) return loadNextBooking(accessToken, signal)
+      if (payments) return id ? { items: await loadPayment(id, accessToken, signal) } : loadPaymentTab({ accessToken, tab, page }, signal)
       if (!id) return loadReservationTab({ accessToken, tab, page }, signal)
       const booking = await loadBooking(id, accessToken, signal)
       const items = [booking]
-      if (booking.status !== 'CONFIRMED') return { items }
+      if (['PENDING_PAYMENT', 'EXPIRED'].includes(booking.status)) return { items }
 
-      const all = await listPayments(accessToken, signal).catch(() => [])
-      const bookingPayment = all.find((item) =>
-        String(item.reservationId) === String(booking.id) && item.status === 'DONE' && item.orderId)
-      return { items, bookingPayment }
+      const all = await listPayments(accessToken, signal).catch(() => null)
+      const paid = all?.filter((item) => String(item.reservationId) === String(booking.id) && item.approvedAt)
+      return { items, paymentError: !all, payment: paid?.find((item) => item.status === 'DONE') ?? paid?.[0] }
     }
     load().then((data) => {
       if (!signal.aborted) setResult(data)
@@ -224,18 +216,10 @@ function SignedInAccount({ section, id, auth, page, tab }) {
     return () => window.clearInterval(timer)
   }, [payments, id])
 
-  const awaitingApproval = !payments && id && result?.items?.[0]?.status === 'PENDING_APPROVAL'
-  useEffect(() => {
-    if (!awaitingApproval) return
-    const timer = window.setInterval(() => setAttempt((value) => value + 1), 15_000)
-    return () => window.clearInterval(timer)
-  }, [awaitingApproval])
-
   useEffect(() => {
     if (!result?.items || payments || id) return
     const transitions = result.items.map((item) => Date.parse(profile ? item.startAt
-      : item.status === 'PENDING_APPROVAL' ? item.startAt
-        : item.status === 'PENDING_PAYMENT' ? item.expiresAt : item.endAt))
+      : item.status === 'PENDING_PAYMENT' ? item.expiresAt : item.endAt))
     const delay = Math.min(...transitions) - Date.now()
     if (delay > 0 && delay < 2_147_483_647) {
       const timer = window.setTimeout(() => setAttempt((value) => value + 1), delay + 100)
@@ -264,11 +248,27 @@ function SignedInAccount({ section, id, auth, page, tab }) {
       setAttempt((value) => value + 1)
     }
 
-    const items = payments ? result.items : result.items.map((item) => ({ ...item, displayStatus: reservationStatus(item, now) }))
-    if (!payments && !id) return <ReservationList {...result} items={items} tab={tab} page={page} now={now} />
-    return <AccountHistory section={section} id={id} items={items} page={page} tab={tab}
-      accessToken={accessToken} now={now} reload={reload} bookingPayment={result.bookingPayment}
-      totalElements={result.totalElements} totalPages={result.totalPages} />
+    const href = (tab, page = 0, id) => {
+      const params = new URLSearchParams()
+      if (tab !== tabsOf[section][0]) params.set('tab', tab)
+      if (page > 0) params.set('page', page + 1)
+      return `/mypage/${section}${id ? '/' + id : ''}${params.size ? '?' + params : ''}`
+    }
+    const shared = { now, accessToken, reload, backUrl: href(tab, page) }
+    if (id && !result.items.length) return <section className="account-panel account-history">
+      <h2>{t(title)}</h2>
+      <div className="account-empty">
+        <span className="account-icon"><Icon name={sections[section].icon} size={24} /></span>
+        <strong>{t(payments ? '결제 내역을 찾을 수 없어요' : '예약 내역을 찾을 수 없어요')}</strong>
+        <Link className="button secondary" to={shared.backUrl}>{t('목록으로 돌아가기')}</Link>
+      </div>
+    </section>
+    if (payments) return id ? <PaymentDetail payment={result.items[0]} {...shared} />
+      : <PaymentHistory {...result} tab={tab} page={page} href={href} />
+
+    const items = result.items.map((item) => ({ ...item, displayStatus: reservationStatus(item, now) }))
+    return id ? <ReservationDetail booking={items[0]} status={items[0].displayStatus} payment={result.payment} paymentError={result.paymentError} {...shared} />
+      : <ReservationList {...result} items={items} tab={tab} page={page} now={now} href={href} />
   }
 
   const nextBooking = result?.items?.[0]
@@ -279,6 +279,7 @@ function SignedInAccount({ section, id, auth, page, tab }) {
       <NextBooking item={Date.parse(nextBooking?.startAt) > now ? nextBooking : null} checking={!result} available={!result?.error} />
       <MemberProfile auth={auth} />
     </div>
+    {auth.memberProfile?.role === 'USER' && <ManagerApplication accessToken={accessToken} />}
   </>
 }
 
@@ -286,7 +287,7 @@ export default function MyPage({ section, id, auth, params }) {
   const { t } = useLanguage()
   const number = Number(params.get('page'))
   const page = Number.isInteger(number) && number > 0 && number <= 2147483647 ? number - 1 : 0
-  const tab = reservationTabs.includes(params.get('tab')) ? params.get('tab') : 'upcoming'
+  const tab = tabsOf[section].includes(params.get('tab')) ? params.get('tab') : tabsOf[section][0]
   const path = `/mypage/${section}${id ? '/' + id : ''}`
   const loginPath = '/login?' + new URLSearchParams({ returnTo: params.size ? path + '?' + params : path })
 

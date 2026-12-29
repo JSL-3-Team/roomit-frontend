@@ -1,8 +1,9 @@
 import { useId, useRef, useState } from 'react'
-import { createSpace, updateSpace } from '../api/roomit'
+import { createSpace, deleteSpace, updateSpace } from '../api/roomit'
 import { useLanguage } from '../i18n/language'
 import { won } from '../lib/format'
 import { toast } from '../lib/toast'
+import ConfirmButton from './ConfirmButton'
 import SpacePhotosDialog from './SpacePhotosDialog'
 import { Notice } from './ui'
 
@@ -54,7 +55,7 @@ export default function BranchSpaces({ branchId, auth, setup }) {
   const [photoSpaceId, setPhotoSpaceId] = useState(null)
   const [togglingId, setTogglingId] = useState(null)
   const toggling = useRef(false)
-  const { spaces = [], saveSpace } = setup
+  const { spaces = [], saveSpace, removeSpace } = setup
   const photoSpace = spaces.find((space) => space.id === photoSpaceId)
 
   async function toggle(space) {
@@ -88,7 +89,12 @@ export default function BranchSpaces({ branchId, auth, setup }) {
           aria-label={t('{name} 예약 받기', { name: space.name })} disabled={togglingId === space.id} onClick={() => toggle(space)} /></td>
         <td data-action><button type="button" className="button small secondary" aria-label={t('{name} 사진', { name: space.name })}
           onClick={() => setPhotoSpaceId(space.id)}>{t('사진 {count}장', { count: space.images?.length ?? 0 })}</button><button type="button" className="button small secondary" aria-label={t('{name} 수정', { name: space.name })}
-          onClick={() => setEditing({ space })}>{t('수정')}</button></td>
+          onClick={() => setEditing({ space })}>{t('수정')}</button><ConfirmButton label="삭제" title="공간 삭제" ariaLabel={t('{name} 삭제', { name: space.name })}
+          description={t("'{name}' 공간을 삭제할까요? 남은 예약이 있으면 삭제할 수 없어요.", { name: space.name })} action={async () => {
+            await deleteSpace(branchId, space.id, auth.accessToken)
+            removeSpace(space.id)
+            toast('공간을 삭제했어요.')
+          }} /></td>
       </tr>)}</tbody>
     </table> : <div className="console-empty"><strong>{t('등록된 공간이 없어요.')}</strong><p>{t('공간을 추가해야 예약을 받을 수 있어요.')}</p></div>}
     {photoSpace && <SpacePhotosDialog branchId={branchId} space={photoSpace} accessToken={auth.accessToken} onChange={saveSpace}

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { loadAdminRefunds, loadAdminReservations, loadManagedReservations } from '../api/reservationHistory'
-import { approveManagedReservation } from '../api/roomit'
+import { loadAdminRefunds, loadAdminReservations } from '../api/reservationHistory'
+import AdminApplications from '../components/AdminApplications'
 import AdminMembers from '../components/AdminMembers'
 import AdminOnly from '../components/AdminOnly'
 import AdminReservationDetail from '../components/AdminReservationDetail'
@@ -17,10 +17,9 @@ import './MyPage.css'
 
 const path = '/manager'
 const tabs = [
-  // 서버에 승인 기능이 생기면 다시 연다.
-  // { value: 'approval', label: '승인 요청', empty: '승인 대기 중인 예약이 없어요.' },
   { value: 'all', label: '전체 예약', empty: '예약 내역을 찾을 수 없어요' },
   { value: 'refund', label: '환불', empty: '환불할 수 있는 예약이 없어요.' },
+  { value: 'applications', label: '지점 관리자 신청' },
   { value: 'members', label: '회원 관리' },
 ]
 
@@ -37,25 +36,23 @@ function reservationsUrl(tab, page = 0, sort, memberId) {
   return params.size ? `${path}?${params}` : path
 }
 
-function ManagedReservations({ accessToken, page, sort, memberId, tab, isAdmin }) {
+function ManagedReservations({ accessToken, page, sort, memberId, tab }) {
   const { locale, t } = useLanguage()
   const [now, setNow] = useState(Date.now)
   const [result, setResult] = useState(null)
   const [attempt, setAttempt] = useState(0)
-  const [approvingId, setApprovingId] = useState(null)
-  const legacyAdminList = isAdmin && tab.value === 'all'
-  const adminRefundList = isAdmin && tab.value === 'refund'
+  const refunds = tab.value === 'refund'
   const [filterError, setFilterError] = useState(false)
 
   useEffect(() => {
     const controller = new AbortController()
     const { signal } = controller
-    const load = legacyAdminList ? loadAdminReservations : adminRefundList ? loadAdminRefunds : loadManagedReservations
-    load(accessToken, { page, size: 10, sort, memberId, tab: tab.value }, signal)
+    const load = refunds ? loadAdminRefunds : loadAdminReservations
+    load(accessToken, { page, size: 10, sort, memberId }, signal)
       .then((data) => { if (!signal.aborted) setResult(data) })
       .catch(() => { if (!signal.aborted) setResult({ error: true }) })
     return () => controller.abort()
-  }, [accessToken, page, sort, memberId, tab, legacyAdminList, adminRefundList, attempt])
+  }, [accessToken, page, sort, memberId, refunds, attempt])
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 1_000)
@@ -66,19 +63,6 @@ function ManagedReservations({ accessToken, page, sort, memberId, tab, isAdmin }
     if (message) toast(message, { error })
     setResult(null)
     setAttempt((value) => value + 1)
-  }
-
-  async function approve(item) {
-    if (approvingId != null || item.status !== 'PENDING_APPROVAL' || Date.parse(item.startAt) <= Date.now()) return
-    setApprovingId(item.id)
-    try {
-      await approveManagedReservation(item.id, accessToken)
-      reload('예약을 승인했어요.')
-    } catch (error) {
-      reload(error instanceof TypeError ? '승인 결과를 확인할 수 없어 예약 목록을 다시 불러왔어요.' : error.message, true)
-    } finally {
-      setApprovingId(null)
-    }
   }
 
   function filterByMember(event) {
@@ -122,14 +106,10 @@ function ManagedReservations({ accessToken, page, sort, memberId, tab, isAdmin }
         </div>
         <div className="account-history-actions">
           <strong>{won(item.totalPrice, locale)}</strong>
-          <AdminReservationDetail item={item} status={status} accessToken={accessToken} reload={reload} adminRefund={legacyAdminList} />
-          {tab.value === 'approval' && status === 'PENDING_APPROVAL' && <button className="button small" type="button"
-            disabled={approvingId != null} onClick={() => approve(item)}>
-            {approvingId === item.id ? t('승인 중…') : t('승인하기')}
-          </button>}
-          {tab.value === 'refund' && item.payment?.status === 'DONE' && item.payment.orderId && <CancelBooking admin={adminRefundList} managerRefund={!adminRefundList} payments eligible
+          <AdminReservationDetail item={item} status={status} accessToken={accessToken} reload={reload} adminRefund={!refunds} />
+          {refunds && item.payment?.status === 'DONE' && item.payment.orderId && <CancelBooking admin payments eligible
             reservationId={item.id} orderId={item.payment.orderId} accessToken={accessToken} reload={reload} />}
-          {legacyAdminList && item.status === 'PENDING_PAYMENT' && <CancelBooking admin reservationId={item.id}
+          {!refunds && item.status === 'PENDING_PAYMENT' && <CancelBooking admin reservationId={item.id}
             eligible={isPendingReservationCancelable(item, now)} accessToken={accessToken} reload={reload} />}
         </div>
       </li>
@@ -150,19 +130,19 @@ export default function AdminReservationsPage({ auth, params }) {
   const memberId = validMemberId(memberParam) ? memberParam : ''
   const tab = tabs.find(({ value }) => value === params.get('tab')) ?? tabs[0]
   const membersTab = tab.value === 'members'
-  const url = membersTab ? `${path}?${params}` : reservationsUrl(tab.value, page, sort, memberId)
-  const visibleTabs = auth.isAdmin ? tabs : tabs.filter(({ value }) => value !== 'members')
+  const applicationsTab = tab.value === 'applications'
+  const url = membersTab || applicationsTab ? `${path}?${params}` : reservationsUrl(tab.value, page, sort, memberId)
 
   return <div className="container page account-page">
     <header className="account-heading">
       <h1>{t('관리자')}</h1>
     </header>
-    <AdminOnly auth={auth} allowed={membersTab ? auth.isAdmin : auth.canManageReservations} returnTo={url}
+    <AdminOnly auth={auth} returnTo={url}
       loginMessage="관리자 메뉴를 이용하려면 로그인해 주세요." deniedMessage="관리자 메뉴에 접근할 권한이 없어요.">
       <div className="admin-reservations-layout">
         <nav className="account-panel account-nav admin-reservations-nav" aria-label={t('관리자 메뉴')}>
           <ul>
-            {visibleTabs.map(({ value, label }) => <li key={value}>
+            {tabs.map(({ value, label }) => <li key={value}>
               <Link to={reservationsUrl(value)} aria-current={tab.value === value ? 'page' : undefined}>
                 {t(label)} <Icon name="chevron" size={15} />
               </Link>
@@ -171,8 +151,9 @@ export default function AdminReservationsPage({ auth, params }) {
         </nav>
         {membersTab
           ? <AdminMembers key={JSON.stringify([auth.accessToken, url])} auth={auth} params={params} />
+          : applicationsTab ? <AdminApplications key={JSON.stringify([auth.accessToken, url])} accessToken={auth.accessToken} page={page} params={params} />
           : <ManagedReservations key={JSON.stringify([auth.accessToken, url])} accessToken={auth.accessToken}
-            page={page} sort={sort} memberId={memberId} tab={tab} isAdmin={auth.isAdmin} />}
+            page={page} sort={sort} memberId={memberId} tab={tab} />}
       </div>
     </AdminOnly>
   </div>

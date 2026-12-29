@@ -1,8 +1,9 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { listAdminMembers, updateAdminMember } from '../api/roomit'
+import { listAdminMembers, updateAdminMember, withdrawAdminMember } from '../api/roomit'
 import { useLanguage } from '../i18n/language'
 import { dateLabel } from '../lib/format'
 import { navigate } from '../lib/navigation'
+import ConfirmButton from './ConfirmButton'
 import Pagination from './Pagination'
 import { toast } from '../lib/toast'
 import { Empty, Link, Notice } from './ui'
@@ -165,6 +166,13 @@ export default function AdminMembers({ auth, params }) {
               <span className={'badge ' + (member.state === 'ACTIVE' ? 'green' : 'gray')}>{t(states[member.state] ?? member.state)}</span>
             </div>
             <MemberEditor member={member} accessToken={accessToken} onSave={onSave} />
+            {member.state !== 'WITHDRAWN' && member.id !== memberId && <ConfirmButton label="탈퇴 처리" title="회원 탈퇴 처리"
+              ariaLabel={t('{name} 회원 탈퇴 처리', { name: member.name })}
+              description={t('{name}님을 탈퇴 처리할까요? 이 회원은 더 이상 로그인할 수 없어요.', { name: member.name })} action={async () => {
+                await withdrawAdminMember(member.id, accessToken)
+                toast('회원을 탈퇴 처리했어요.')
+                setAttempt((value) => value + 1)
+              }} />}
           </div>
         </li>)}
       </ul> : <Empty title={t('검색 결과가 없어요.')}>
