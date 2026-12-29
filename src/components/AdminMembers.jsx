@@ -1,9 +1,11 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { listAdminMembers, updateAdminMember } from '../api/roomit'
+import { listAdminMembers, updateAdminMember, withdrawAdminMember } from '../api/roomit'
 import { useLanguage } from '../i18n/language'
 import { dateLabel } from '../lib/format'
 import { navigate } from '../lib/navigation'
+import ConfirmButton from './ConfirmButton'
 import Pagination from './Pagination'
+import { toast } from '../lib/toast'
 import { Empty, Link, Notice } from './ui'
 
 const roles = { USER: '일반 회원', BRANCH_ADMIN: '지점 관리자', ADMIN: '관리자' }
@@ -83,6 +85,7 @@ function MemberEditor({ member, accessToken, onSave }) {
               {Object.entries(states).map(([value, label]) => <option key={value} value={value}>{t(label)}</option>)}
             </select></label>
           </div>
+          <p className="fine-print">{t('권한을 바꾸면 이 회원은 로그아웃되고, 다시 로그인해야 해요.')}</p>
         </fieldset>
         {error && <Notice error>{error}</Notice>}
         <div className="action-row">
@@ -104,7 +107,6 @@ export default function AdminMembers({ auth, params }) {
   const state = Object.hasOwn(states, stateParam) ? stateParam : ''
   const [result, setResult] = useState(null)
   const [error, setError] = useState('')
-  const [notice, setNotice] = useState('')
   const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
@@ -123,7 +125,7 @@ export default function AdminMembers({ auth, params }) {
   }
 
   function onSave(updated) {
-    setNotice('회원 변경 사항을 저장했어요.')
+    toast('회원 변경 사항을 저장했어요.')
     setResult((previous) => ({ ...previous, content: previous.content.map((member) => member.id === updated.id ? updated : member) }))
     setAttempt((value) => value + 1)
     if (updated.id === memberId) retryMemberProfile()
@@ -144,7 +146,6 @@ export default function AdminMembers({ auth, params }) {
       <button className="button small secondary" type="submit">{t('검색')}</button>
       {(keyword || state) && <Link to={membersUrl(0)} className="button small secondary">{t('필터 초기화')}</Link>}
     </form>
-    {notice && <Notice>{notice}</Notice>}
     {error ? <>
       <Notice error>{error}</Notice>
       <div className="action-row"><button type="button" className="button secondary" onClick={() => {
@@ -165,6 +166,13 @@ export default function AdminMembers({ auth, params }) {
               <span className={'badge ' + (member.state === 'ACTIVE' ? 'green' : 'gray')}>{t(states[member.state] ?? member.state)}</span>
             </div>
             <MemberEditor member={member} accessToken={accessToken} onSave={onSave} />
+            {member.state !== 'WITHDRAWN' && member.id !== memberId && <ConfirmButton label="탈퇴 처리" title="회원 탈퇴 처리"
+              ariaLabel={t('{name} 회원 탈퇴 처리', { name: member.name })}
+              description={t('{name}님을 탈퇴 처리할까요? 이 회원은 더 이상 로그인할 수 없어요.', { name: member.name })} action={async () => {
+                await withdrawAdminMember(member.id, accessToken)
+                toast('회원을 탈퇴 처리했어요.')
+                setAttempt((value) => value + 1)
+              }} />}
           </div>
         </li>)}
       </ul> : <Empty title={t('검색 결과가 없어요.')}>

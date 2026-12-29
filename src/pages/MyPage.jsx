@@ -1,12 +1,17 @@
 import { useLanguage } from '../i18n/language'
 import { useEffect, useRef, useState } from 'react'
-import { loadHistory, loadPaymentBookings, pageSize } from '../api/reservationHistory'
+import { loadBooking, loadNextBooking, loadPayment, loadPaymentTab, loadReservationTab, paymentTabs } from '../api/reservationHistory'
 import { listPayments } from '../api/roomit'
-import AccountHistory from '../components/AccountHistory'
 import BranchPhoto from '../components/BranchPhoto'
+import ManagerApplication from '../components/ManagerApplication'
+import PaymentHistory, { PaymentDetail } from '../components/PaymentHistory'
+import ReservationDetail from '../components/ReservationDetail'
+import ReservationList from '../components/ReservationList'
 import { Icon, Link, Notice } from '../components/ui'
-import { reservationStatus } from '../lib/booking'
+import { reservationStatus, reservationTabs } from '../lib/booking'
 import { dateLabel, hoursLabel } from '../lib/format'
+import { navigate } from '../lib/navigation'
+import { toast } from '../lib/toast'
 import './MyPage.css'
 
 const sections = {
@@ -15,14 +20,15 @@ const sections = {
   payments: { title: '결제 내역', icon: 'card', description: '결제 금액과 상세 정보를 확인해요.' },
 }
 
-function MemberProfile({ auth, onWithdraw }) {
+const tabsOf = { profile: [''], reservations: reservationTabs, payments: paymentTabs }
+
+function MemberProfile({ auth }) {
   const { locale, t } = useLanguage()
   const { memberProfile: member, retryMemberProfile, updateMemberProfile, withdrawMember } = auth
   const dialog = useRef(null)
   const [action, setAction] = useState(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const [saved, setSaved] = useState(false)
   const editing = action === 'edit'
 
   useEffect(() => {
@@ -30,7 +36,6 @@ function MemberProfile({ auth, onWithdraw }) {
   }, [action])
 
   function open(action) {
-    setSaved(false)
     setError('')
     setAction(action)
   }
@@ -54,11 +59,12 @@ function MemberProfile({ auth, onWithdraw }) {
     try {
       if (editing) {
         await updateMemberProfile({ currentPassword, name, phoneNumber, newPassword })
-        setSaved(true)
         dialog.current?.close()
+        toast('회원 정보를 수정했어요.')
       } else {
         await withdrawMember(currentPassword)
-        onWithdraw()
+        toast('회원탈퇴가 완료됐어요.')
+        navigate('/', { replace: true })
       }
     } catch (error) {
       setError(error instanceof TypeError ? '서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.' : error.message)
@@ -86,7 +92,6 @@ function MemberProfile({ auth, onWithdraw }) {
         <dd>{value || t('정보 없음')}</dd>
       </div>)}
     </dl>
-      {saved && <Notice>{t('회원 정보를 수정했어요.')}</Notice>}
       {auth.canManageProfile && <div className="action-row account-profile-actions">
         <button type="button" className="button small secondary" onClick={() => open('edit')}>{t('정보 수정')}</button>
         <button type="button" className="button small danger" onClick={() => open('withdraw')}>{t('회원탈퇴')}</button>
@@ -173,12 +178,11 @@ function NextBooking({ item, checking, available }) {
   </section>
 }
 
-function SignedInAccount({ section, id, auth, onWithdraw, page, sort, filter }) {
+function SignedInAccount({ section, id, auth, page, tab }) {
   const { t } = useLanguage()
   const [now, setNow] = useState(Date.now)
   const [result, setResult] = useState(null)
   const [attempt, setAttempt] = useState(0)
-  const [notice, setNotice] = useState(null)
   const { accessToken } = auth
   const profile = section === 'profile'
   const payments = section === 'payments'
@@ -187,26 +191,16 @@ function SignedInAccount({ section, id, auth, onWithdraw, page, sort, filter }) 
     const controller = new AbortController()
     const { signal } = controller
     async function load() {
-      if (payments) {
-        const all = await listPayments(accessToken, signal)
-        const selected = id ? all.find((item) => item.orderId === id)
-          ?? all.find((item) => String(item.reservationId) === id && item.approvedAt)
-          ?? all.find((item) => String(item.reservationId) === id) : null
-        const visible = id ? (selected ? [selected] : []) : all.slice(page * pageSize, (page + 1) * pageSize)
-        return {
-          items: await loadPaymentBookings(visible, accessToken, signal),
-          totalElements: all.length,
-          totalPages: Math.ceil(all.length / pageSize),
-        }
-      }
-      const history = await loadHistory({ accessToken, id, page, sort, filter, profile }, signal)
-      const booking = id && history.items[0]
-      if (booking?.status !== 'CONFIRMED') return history
+      if (profile) return loadNextBooking(accessToken, signal)
+      if (payments) return id ? { items: await loadPayment(id, accessToken, signal) } : loadPaymentTab({ accessToken, tab, page }, signal)
+      if (!id) return loadReservationTab({ accessToken, tab, page }, signal)
+      const booking = await loadBooking(id, accessToken, signal)
+      const items = [booking]
+      if (['PENDING_PAYMENT', 'EXPIRED'].includes(booking.status)) return { items }
 
-      const all = await listPayments(accessToken, signal).catch(() => [])
-      const bookingPayment = all.find((item) =>
-        String(item.reservationId) === String(booking.id) && item.status === 'DONE' && item.orderId)
-      return { ...history, bookingPayment }
+      const all = await listPayments(accessToken, signal).catch(() => null)
+      const paid = all?.filter((item) => String(item.reservationId) === String(booking.id) && item.approvedAt)
+      return { items, paymentError: !all, payment: paid?.find((item) => item.status === 'DONE') ?? paid?.[0] }
     }
     load().then((data) => {
       if (!signal.aborted) setResult(data)
@@ -214,7 +208,7 @@ function SignedInAccount({ section, id, auth, onWithdraw, page, sort, filter }) 
       if (!signal.aborted) setResult(!payments && id && error.status === 404 ? { items: [] } : { error: true })
     })
     return () => controller.abort()
-  }, [accessToken, id, page, sort, filter, profile, payments, attempt])
+  }, [accessToken, id, page, tab, profile, payments, attempt])
 
   useEffect(() => {
     if (payments && !id) return
@@ -222,30 +216,21 @@ function SignedInAccount({ section, id, auth, onWithdraw, page, sort, filter }) 
     return () => window.clearInterval(timer)
   }, [payments, id])
 
-  const awaitingApproval = !payments && id && result?.items?.[0]?.status === 'PENDING_APPROVAL'
   useEffect(() => {
-    if (!awaitingApproval) return
-    const timer = window.setInterval(() => setAttempt((value) => value + 1), 15_000)
-    return () => window.clearInterval(timer)
-  }, [awaitingApproval])
-
-  useEffect(() => {
-    if (!result?.items || payments || id || (!profile && filter === 'all')) return
+    if (!result?.items || payments || id) return
     const transitions = result.items.map((item) => Date.parse(profile ? item.startAt
-      : item.status === 'PENDING_APPROVAL' ? item.startAt
-        : item.status === 'PENDING_PAYMENT' ? item.expiresAt : item.endAt))
+      : item.status === 'PENDING_PAYMENT' ? item.expiresAt : item.endAt))
     const delay = Math.min(...transitions) - Date.now()
     if (delay > 0 && delay < 2_147_483_647) {
       const timer = window.setTimeout(() => setAttempt((value) => value + 1), delay + 100)
       return () => window.clearTimeout(timer)
     }
-  }, [profile, payments, id, filter, result])
+  }, [profile, payments, id, result])
 
   if (!profile) {
     const title = id ? (payments ? '결제 상세' : '예약 상세') : sections[section].title
     if (!result || result.error) return <section className="account-panel">
       <h2>{t(title)}</h2>
-      {notice && <Notice error={notice.error}>{notice.message}</Notice>}
       {result?.error ? <>
         <Notice error>{t(payments ? '결제 내역을 불러올 수 없어요.' : '예약 내역을 불러올 수 없어요.')}</Notice>
         <div className="action-row">
@@ -258,15 +243,32 @@ function SignedInAccount({ section, id, auth, onWithdraw, page, sort, filter }) 
     </section>
 
     function reload(message, error = false) {
-      setNotice({ message, error })
+      toast(message, { error })
       setResult(null)
       setAttempt((value) => value + 1)
     }
 
-    const items = payments ? result.items : result.items.map((item) => ({ ...item, displayStatus: reservationStatus(item, now) }))
-    return <AccountHistory section={section} id={id} items={items} page={page} sort={sort} filter={filter}
-      accessToken={accessToken} now={now} notice={notice} reload={reload} bookingPayment={result.bookingPayment}
-      totalElements={result.totalElements} totalPages={result.totalPages} />
+    const href = (tab, page = 0, id) => {
+      const params = new URLSearchParams()
+      if (tab !== tabsOf[section][0]) params.set('tab', tab)
+      if (page > 0) params.set('page', page + 1)
+      return `/mypage/${section}${id ? '/' + id : ''}${params.size ? '?' + params : ''}`
+    }
+    const shared = { now, accessToken, reload, backUrl: href(tab, page) }
+    if (id && !result.items.length) return <section className="account-panel account-history">
+      <h2>{t(title)}</h2>
+      <div className="account-empty">
+        <span className="account-icon"><Icon name={sections[section].icon} size={24} /></span>
+        <strong>{t(payments ? '결제 내역을 찾을 수 없어요' : '예약 내역을 찾을 수 없어요')}</strong>
+        <Link className="button secondary" to={shared.backUrl}>{t('목록으로 돌아가기')}</Link>
+      </div>
+    </section>
+    if (payments) return id ? <PaymentDetail payment={result.items[0]} {...shared} />
+      : <PaymentHistory {...result} tab={tab} page={page} href={href} />
+
+    const items = result.items.map((item) => ({ ...item, displayStatus: reservationStatus(item, now) }))
+    return id ? <ReservationDetail booking={items[0]} status={items[0].displayStatus} payment={result.payment} paymentError={result.paymentError} {...shared} />
+      : <ReservationList {...result} items={items} tab={tab} page={page} now={now} href={href} />
   }
 
   const nextBooking = result?.items?.[0]
@@ -275,8 +277,9 @@ function SignedInAccount({ section, id, auth, onWithdraw, page, sort, filter }) 
     <ActivityLinks reservations={result?.totalElements} />
     <div className="account-overview">
       <NextBooking item={Date.parse(nextBooking?.startAt) > now ? nextBooking : null} checking={!result} available={!result?.error} />
-      <MemberProfile auth={auth} onWithdraw={onWithdraw} />
+      <MemberProfile auth={auth} />
     </div>
+    {auth.memberProfile?.role === 'USER' && <ManagerApplication accessToken={accessToken} />}
   </>
 }
 
@@ -284,10 +287,7 @@ export default function MyPage({ section, id, auth, params }) {
   const { t } = useLanguage()
   const number = Number(params.get('page'))
   const page = Number.isInteger(number) && number > 0 && number <= 2147483647 ? number - 1 : 0
-  const sort = params.get('sort') === 'OLDEST' ? 'OLDEST' : 'LATEST'
-  const status = params.get('status')
-  const filter = section === 'reservations' && ['CONFIRMED', 'PENDING_APPROVAL', 'PENDING_PAYMENT', 'COMPLETED'].includes(status) ? status : 'all'
-  const [withdrawn, setWithdrawn] = useState(false)
+  const tab = tabsOf[section].includes(params.get('tab')) ? params.get('tab') : tabsOf[section][0]
   const path = `/mypage/${section}${id ? '/' + id : ''}`
   const loginPath = '/login?' + new URLSearchParams({ returnTo: params.size ? path + '?' + params : path })
 
@@ -303,10 +303,8 @@ export default function MyPage({ section, id, auth, params }) {
         </Link>)}
       </nav>
       <div className="account-main">
-        {auth.accessToken ? <SignedInAccount key={JSON.stringify([auth.accessToken, section, id, page, sort, filter])}
-          page={page} sort={sort} filter={filter} section={section} id={id} auth={auth}
-          onWithdraw={() => setWithdrawn(true)} /> : <>
-          {withdrawn && <Notice>{t('회원탈퇴가 완료됐어요.')}</Notice>}
+        {auth.accessToken ? <SignedInAccount key={JSON.stringify([auth.accessToken, section, id, page, tab])}
+          page={page} tab={tab} section={section} id={id} auth={auth} /> : <>
           <AccountBanner loginPath={loginPath} />
           {section === 'profile' ? <ActivityLinks /> : <section className="account-panel account-empty">
             <span className="account-icon"><Icon name={sections[section].icon} size={23} /></span>

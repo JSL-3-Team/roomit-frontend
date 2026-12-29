@@ -33,23 +33,25 @@ function BranchRow({ branch }) {
 
 function BranchTable({ auth }) {
   const { locale, t } = useLanguage()
-  const { branches, loading, error } = useBranches()
+  const { branches, loading, error } = useBranches(undefined, auth.accessToken)
   const [status, setStatus] = useState('')
   const [keyword, setKeyword] = useState('')
   const [limit, setLimit] = useState(step)
   if (loading) return <Notice>{t('지점을 불러오는 중이에요.')}</Notice>
   if (error) return <Notice error>{error}</Notice>
 
-  // 서버가 담당자를 알려주면 지점 관리자에게는 맡은 지점만 보여준다.
-  const ownershipKnown = branches.some((branch) => Object.hasOwn(branch, 'branchAdminMemberId'))
-  const managed = auth.isAdmin || !ownershipKnown ? branches
-    : branches.filter((branch) => String(branch.branchAdminMemberId) === String(auth.memberId))
+  // 지점 관리자는 한 지점만 맡을 수 있어, 맡은 지점이 없을 때만 직접 등록할 수 있다.
+  if (!auth.isAdmin && !branches.length) return <div className="console-empty">
+    <strong>{t('아직 맡은 지점이 없어요.')}</strong>
+    <p>{t('운영할 지점을 등록하면 바로 관리할 수 있어요.')}</p>
+    <Link className="button" to="/branches/new">{t('지점 등록')}</Link>
+  </div>
+
   const query = keyword.trim().toLowerCase()
-  const found = managed.filter((branch) => [branch.name, branch.address].join(' ').toLowerCase().includes(query))
+  const found = branches.filter((branch) => [branch.name, branch.address].join(' ').toLowerCase().includes(query))
   const filtered = found.filter((branch) => !status || branch.status === status)
 
   return <>
-    {!auth.isAdmin && !ownershipKnown && <Notice>{t('전체 지점이 표시돼요. 맡은 지점의 정보만 저장할 수 있어요.')}</Notice>}
     <div className="console-toolbar">
       <div className="console-tabs" role="group" aria-label={t('운영 상태')}>
         {[['', '전체'], ...Object.entries(branchStatuses)].map(([value, label]) => <button key={value} type="button" aria-pressed={status === value}
@@ -61,7 +63,7 @@ function BranchTable({ auth }) {
     {filtered.length ? <table className="console-table branch-table">
       <thead><tr><th>{t('지점')}</th><th>{t('상태')}</th><th>{t('공간')}</th><th>{t('운영시간')}</th><th>{t('전화번호')}</th><th><span className="sr-only">{t('관리')}</span></th></tr></thead>
       <tbody>{filtered.slice(0, limit).map((branch) => <BranchRow key={branch.id} branch={branch} />)}</tbody>
-    </table> : <div className="console-empty"><strong>{t(managed.length ? '조건에 맞는 지점이 없어요.' : '등록된 지점이 없어요.')}</strong></div>}
+    </table> : <div className="console-empty"><strong>{t(branches.length ? '조건에 맞는 지점이 없어요.' : '등록된 지점이 없어요.')}</strong></div>}
     {filtered.length > limit && <button type="button" className="button secondary full console-more" onClick={() => setLimit(limit + step)}>{t('더 보기')}</button>}
   </>
 }
@@ -73,6 +75,6 @@ export default function AdminBranchesPage({ auth }) {
       <h1>{t('지점 관리')}</h1>
       {auth.isAdmin && <Link className="button" to="/branches/new">{t('지점 등록')}</Link>}
     </header>
-    <AdminOnly auth={auth} allowed={auth.canManageReservations} returnTo="/admin/branches" {...branchAccessMessages}><BranchTable auth={auth} /></AdminOnly>
+    <AdminOnly auth={auth} allowed={auth.canManageBranches} returnTo="/admin/branches" {...branchAccessMessages}><BranchTable auth={auth} /></AdminOnly>
   </div>
 }

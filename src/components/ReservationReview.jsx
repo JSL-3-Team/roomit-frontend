@@ -1,11 +1,15 @@
 import { useEffect, useState } from 'react'
-import { createReview, deleteReview, findReservationReview, updateReview } from '../api/roomit'
+import { createReview, deleteReview, deleteReviewImage, findReservationReview, updateReview, uploadReviewImages } from '../api/roomit'
 import { useLanguage } from '../i18n/language'
+import { reviewPeriod } from '../lib/booking'
 import { dateLabel } from '../lib/format'
+import { maxPhotos, savePhotos } from '../lib/imageFiles'
+import { toast } from '../lib/toast'
+import BranchImagesField from './BranchImagesField'
+import ReviewComments from './ReviewComments'
+import ReviewPhotos from './ReviewPhotos'
 import { Link, Notice } from './ui'
 import './Reviews.css'
-
-const fiveDays = 5 * 24 * 60 * 60 * 1000
 
 export default function ReservationReview({ booking, accessToken, now }) {
   const { locale, t } = useLanguage()
@@ -15,10 +19,12 @@ export default function ReservationReview({ booking, accessToken, now }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [attempt, setAttempt] = useState(0)
-  const [feedback, setFeedback] = useState('')
+  const [files, setFiles] = useState([])
+  const [removed, setRemoved] = useState([])
   const review = result?.review
-  const canCreate = now <= Date.parse(endAt) + fiveDays
-  const canEdit = review && now <= Date.parse(review.createdAt) + fiveDays
+  const savedPhotos = (review?.imageUrls ?? []).filter((url) => !removed.includes(url))
+  const canCreate = now <= Date.parse(endAt) + reviewPeriod
+  const canEdit = review && now <= Date.parse(review.createdAt) + reviewPeriod
 
   useEffect(() => {
     const controller = new AbortController()
@@ -32,8 +38,9 @@ export default function ReservationReview({ booking, accessToken, now }) {
   }, [id, accessToken, attempt])
 
   function open(nextAction) {
-    setFeedback('')
     setError('')
+    setFiles([])
+    setRemoved([])
     setAction(nextAction)
   }
 
@@ -48,12 +55,24 @@ export default function ReservationReview({ booking, accessToken, now }) {
       if (action === 'delete') {
         await deleteReview(review.id, accessToken)
         setResult({ deleted: true })
-        setFeedback('리뷰를 삭제했어요.')
+        toast('리뷰를 삭제했어요.')
       } else {
         const saved = review ? await updateReview(review.id, body, accessToken)
           : await createReview({ reservationId: id, ...body }, accessToken)
-        setResult({ review: saved })
-        setFeedback(review ? '리뷰를 수정했어요.' : '리뷰를 등록했어요.')
+        const photos = await savePhotos({
+          photos: saved.imageUrls ?? [], removed, files,
+          remove: (imageId) => deleteReviewImage(saved.id, imageId, accessToken),
+          upload: (images) => uploadReviewImages(saved.id, images, accessToken),
+        })
+        setResult({ review: { ...saved, imageUrls: photos.photos } })
+        if (photos.error) {
+          // 리뷰는 이미 저장됐으므로 수정 화면에서 사진만 다시 시도하게 한다.
+          setRemoved(removed.filter((url) => photos.photos.includes(url)))
+          setAction('edit')
+          setError(t('리뷰는 저장했지만 사진을 저장하지 못했어요. {reason}', { reason: t(photos.error) }))
+          return
+        }
+        toast(review ? '리뷰를 수정했어요.' : '리뷰를 등록했어요.')
       }
       setAction(null)
     } catch (error) {
@@ -72,13 +91,14 @@ export default function ReservationReview({ booking, accessToken, now }) {
         setAttempt((value) => value + 1)
       }}>{t('다시 시도')}</button>
     </> : <>
-      {feedback && <Notice>{feedback}</Notice>}
       {review && action !== 'edit' && <div>
         <div className="review-heading">
           <strong><span className="star" aria-hidden="true">★ </span>{t('별점 {score}/5', { score: review.score })}</strong>
           <time className="muted" dateTime={review.createdAt}>{dateLabel(review.createdAt, locale)}</time>
         </div>
         {review.comment && <p className="review-comment">{review.comment}</p>}
+        <ReviewPhotos photos={review.imageUrls} />
+        <ReviewComments reviewId={review.id} canWrite accessToken={accessToken} />
       </div>}
       {!action && (review ? <div className="review-actions">
         {canEdit && <button type="button" className="button small secondary" onClick={() => open('edit')}>{t('리뷰 수정')}</button>}
@@ -99,6 +119,12 @@ export default function ReservationReview({ booking, accessToken, now }) {
             <textarea name="comment" maxLength={500} defaultValue={review?.comment ?? ''} readOnly={busy} />
             <small>{t('최대 500자')}</small>
           </label>
+          <fieldset className="review-photo-field" disabled={busy}>
+            <legend>{t('리뷰 사진 (선택)')} <small>{t('최대 {count}장, 한 장에 5MB', { count: maxPhotos })}</small></legend>
+            <BranchImagesField label={t('리뷰 사진')} files={files} onChange={setFiles} savedPhotos={savedPhotos}
+              onRemoveSaved={(url) => setRemoved((previous) => [...previous, url])}
+              limit={maxPhotos - savedPhotos.length} allowGif={false} showCover={false} />
+          </fieldset>
         </>}
         {error && <Notice error>{error}</Notice>}
         <div className="action-row">

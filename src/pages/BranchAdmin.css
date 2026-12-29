@@ -34,7 +34,6 @@
 .branch-status select { min-height: 35px; padding: 5px 10px; background: #fff; font-size: .87rem; font-weight: 700; }
 .branch-status select[data-status="OPEN"] { color: #086948; }
 .branch-status select[data-status="TERMINATED"] { color: #a51c39; }
-.branch-status .notice { margin-top: 6px; font-size: .85rem; }
 .console-layout { display: grid; grid-template-columns: 184px minmax(0, 1fr); gap: 28px; align-items: start; margin-top: 16px; }
 .console-menu { display: grid; }
 .console-menu a { display: flex; align-items: center; justify-content: space-between; padding: 11px 12px; border-left: 3px solid var(--line); color: var(--muted); }
@@ -109,3 +108,20 @@
   .hours-range select { flex: 1; }
   .holiday-form { grid-template-columns: minmax(0, 1fr); }
 }
+
+.console-table td[data-action] .button + .button { margin-left: 6px; }
+.photo-dialog { width: min(560px, calc(100% - 28px)); }
+.photo-dialog .notice { margin-block: 12px; }
+@media (max-width: 760px) {
+  .console-table td[data-action] .button + .button { margin-left: 0; }
+}
+
+.console-empty .button { margin-top: 16px; }
+.console-danger { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 16px; }
+.console-danger p { margin-top: 4px; color: var(--muted); font-size: .91rem; }
+.console-danger > button { flex: none; }
+.console-panel .branch-reviews { margin-top: 0; }
+.branch-facts { margin: 0 0 18px; }
+.branch-facts > div { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 12px; padding-block: 11px; border-bottom: 1px solid var(--line); }
+.branch-facts dt { color: var(--muted); }
+.branch-facts dd { margin: 0; font-weight: 650; overflow-wrap: anywhere; }

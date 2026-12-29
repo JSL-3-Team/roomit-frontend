@@ -1,13 +1,19 @@
 import { useEffect, useState } from 'react'
-import { getBranch, listBranches } from '../api/roomit'
+import { getBranch, listBranches, listManagedBranches } from '../api/roomit'
 import { getBranchPhotos } from '../lib/branchPhotos'
 
-export function useBranches(id) {
+function load(id, accessToken, signal) {
+  if (accessToken) return listManagedBranches(accessToken, signal)
+    .then((items) => id ? items.filter((item) => String(item.id) === id) : items)
+  return id ? getBranch(id, signal).then((item) => [item]) : listBranches(signal)
+}
+
+// accessToken을 넘기면 로그인한 관리자가 관리할 수 있는 지점만 조회한다.
+export function useBranches(id, accessToken) {
   const [state, setState] = useState(null)
   useEffect(() => {
     const controller = new AbortController()
-    const request = id ? getBranch(id, controller.signal).then((item) => [item]) : listBranches(controller.signal)
-    request.then((items) => {
+    load(id, accessToken, controller.signal).then((items) => {
       if (!controller.signal.aborted) {
         const branches = items.map((branch) => {
           const images = getBranchPhotos(branch)
@@ -19,6 +25,6 @@ export function useBranches(id) {
       if (!controller.signal.aborted) setState({ id, branches: [], error: error.message })
     })
     return () => controller.abort()
-  }, [id])
+  }, [id, accessToken])
   return state && state.id === id ? state : { loading: true, branches: [] }
 }

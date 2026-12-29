@@ -8,8 +8,12 @@
 .review-section > .review-heading,
 .review-section > form,
 .review-section > .review-list { width: 100%; }
-.branch-reviews { margin-top: 28px; }
-.branch-reviews .notice a { color: var(--blue-dark); text-decoration: underline; }
+.branch-reviews h2 { margin: 0; }
+.stars { background: linear-gradient(90deg, #e59c08 var(--score), #d3dbe8 var(--score)); background-clip: text; color: transparent; letter-spacing: .06em; }
+.review-summary { display: flex; align-items: center; gap: 16px; width: 100%; padding: 16px 20px; border: 1px solid var(--line); border-radius: 13px; background: #fff; }
+.review-summary > strong { font-size: 2.1rem; line-height: 1; letter-spacing: -.04em; }
+.review-summary > div { display: grid; gap: 2px; }
+.review-summary > div span:last-child { color: var(--muted); font-size: .88rem; }
 .review-heading,
 .review-actions {
   display: flex;
@@ -25,3 +29,24 @@
 .reservation-review { grid-column: 1 / -1; }
 .reservation-review > div:not(.review-actions) { width: 100%; }
 .reservation-review > h3 { margin-bottom: 0; }
+.review-photos { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; padding: 0; list-style: none; }
+.review-photos li, .review-list .review-photos li { padding: 0; border: 0; }
+.review-photos button { display: block; padding: 0; border: 0; border-radius: 10px; overflow: hidden; background: none; }
+.review-photos img { width: 132px; height: 99px; background: var(--pale); }
+.review-photo-field { margin-bottom: 16px; }
+.review-photo-field legend { margin-bottom: 8px; }
+
+.text-button { padding: 2px 0; border: 0; background: none; color: var(--blue-dark); font-size: .87rem; font-weight: 650; }
+.text-button:hover { text-decoration: underline; }
+.text-button.danger { color: #a9153c; }
+.review-login { color: var(--blue-dark); font-size: .9rem; text-decoration: underline; text-underline-offset: 3px; }
+.review-comments { display: grid; justify-items: start; gap: 8px; margin: 10px 0 4px; padding-left: 14px; border-left: 2px solid var(--line); }
+.review-comments > * { width: 100%; }
+.review-comments > .text-button { width: auto; }
+.review-comments ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.review-comments li, .review-list .review-comments li { padding: 10px 12px; border: 0; border-radius: 9px; background: #f5f7fb; }
+.review-comments .from-branch, .review-list .review-comments .from-branch { background: var(--pale); }
+.review-comments .badge { padding: 2px 7px; }
+.comment-form { display: grid; gap: 8px; }
+.comment-form textarea { width: 100%; min-height: 64px; }
+.comment-failed { font-size: .87rem; }

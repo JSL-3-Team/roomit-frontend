@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { saveOperatingHours } from '../api/roomit'
 import { useLanguage } from '../i18n/language'
 import { weekdays } from '../lib/branchAdmin'
+import { toast } from '../lib/toast'
 import { Notice } from './ui'
 
 // 자정 마감은 24:00으로 보여주고, 서버와 정한 대로 23:59:59로 저장한다.
@@ -74,7 +75,7 @@ export default function BranchHours({ branchId, auth, setup }) {
         saveHours(saved)
         setDrafts((previous) => Object.fromEntries(Object.entries(previous).filter(([key]) => key !== String(day))))
       }
-      setFeedback({ text: '운영시간을 저장했어요.' })
+      toast('운영시간을 저장했어요.')
     } catch (error) {
       setFeedback({ text: t(current.name) + ': ' + t(error.message), error: true })
     } finally {

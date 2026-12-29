@@ -24,6 +24,7 @@ export default function useBranchSetup(id) {
       spaces: previous.spaces.some((item) => item.id === space.id)
         ? previous.spaces.map((item) => item.id === space.id ? space : item) : [...previous.spaces, space],
     })),
+    removeSpace: (id) => setState((previous) => ({ ...previous, spaces: previous.spaces.filter((space) => space.id !== id) })),
     saveHours: (item) => setState((previous) => ({ ...previous, hours: { ...previous.hours, [item.dayOfWeek]: item } })),
   }
 }
