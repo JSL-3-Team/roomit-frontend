@@ -34,6 +34,14 @@
 .branch-status select { min-height: 35px; padding: 5px 10px; background: #fff; font-size: .87rem; font-weight: 700; }
 .branch-status select[data-status="OPEN"] { color: #086948; }
 .branch-status select[data-status="TERMINATED"] { color: #a51c39; }
+.setup-steps { padding: 16px 20px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+.setup-steps h2 { font-size: 1rem; }
+.setup-steps ol { display: flex; flex-wrap: wrap; gap: 10px 28px; margin: 12px 0 0; padding: 0; list-style: none; }
+.setup-steps li { display: flex; align-items: center; gap: 8px; }
+.setup-steps li > span { display: grid; place-content: center; width: 24px; height: 24px; border: 1px solid #b04a00; border-radius: 50%; color: #b04a00; font-size: .82rem; font-weight: 700; }
+.setup-steps li a { color: #b04a00; font-weight: 650; text-decoration: underline; text-underline-offset: 3px; }
+.setup-steps li[data-done] { color: var(--muted); }
+.setup-steps li[data-done] > span { border-color: #086948; background: #086948; color: #fff; }
 .console-layout { display: grid; grid-template-columns: 184px minmax(0, 1fr); gap: 28px; align-items: start; margin-top: 16px; }
 .console-menu { display: grid; }
 .console-menu a { display: flex; align-items: center; justify-content: space-between; padding: 11px 12px; border-left: 3px solid var(--line); color: var(--muted); }

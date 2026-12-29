@@ -8,7 +8,7 @@ import SearchHero from '../components/SearchHero'
 import { Empty, Link, Notice } from '../components/ui'
 import { useBranches } from '../data/useBranches'
 import useDeviceLocation from '../data/useDeviceLocation'
-import { allSearchRegions, defaultSearchRegion, matchesRegion, readRegion, splitSearchTerm } from '../data/regions'
+import { allSearchRegions, defaultSearchRegion, matchesRegion, nearbyRegion, readRegion, splitSearchTerm } from '../data/regions'
 import { navigate } from '../lib/navigation'
 
 function searchPath(params, updates) {
@@ -46,8 +46,11 @@ export default function SearchPage({ params }) {
   const typed = splitSearchTerm(params.get('q') ?? '')
   const query = typed.query
   const normalizedQuery = query.toLowerCase()
-  const { region, district } = typed.region ? typed : readRegion(params)
-  const { position, locating, locationError, locate } = useDeviceLocation(hasKakaoMaps && !region)
+  const selected = typed.region ? typed : readRegion(params)
+  const nearby = selected.region === nearbyRegion
+  const region = nearby ? '' : selected.region
+  const { district } = selected
+  const { position, locating, locationError, locate } = useDeviceLocation(hasKakaoMaps && !region, nearby)
   const deviceLocation = region ? null : position
   const mapTarget = JSON.stringify([region, district, deviceLocation])
   const [{ viewport, initialBounds, target: currentMapTarget }, setMapBounds] = useState({})
@@ -91,7 +94,7 @@ export default function SearchPage({ params }) {
     const pageUrl = window.location.href
     if (await locate() && window.location.href === pageUrl) {
       setMapSearch(null)
-      navigate(searchPath(params, { q: query, region: null, district: null, page: null }), { replace: true, scroll: false })
+      navigate(searchPath(params, { q: query, region: nearbyRegion, district: null, page: null }), { replace: true, scroll: false })
     }
   }
 
@@ -107,11 +110,11 @@ export default function SearchPage({ params }) {
           <h2 id="search-results-title">{t('검색 결과: {count}개', { count: filtered.length.toLocaleString(locale) })}</h2>
           {external.loading && filtered.length > 0 && <small role="status">{t('검색 중')}</small>}
           {!region && !manualBounds && <small>{t(localBounds ? '현재 위치 기준' : '서울 기준')}</small>}
-          {(query || region || manualBounds) && <Link to={searchPath(params, { q: null, region: null, district: null, page: null })}
+          {(query || region || nearby || manualBounds) && <Link to={searchPath(params, { q: null, region: null, district: null, page: null })}
             className="reset-link" onClick={() => setMapSearch(null)}>{t('필터 초기화')}</Link>}
         </div>
         <div className="result-list" key={JSON.stringify([searchKey, page, area])}>
-          {locationError && <Notice error>{locationError}</Notice>}
+          {locationError && !region && <Notice error>{locationError}</Notice>}
           {error && <Notice error>{t('등록 지점을 불러오지 못했어요.')} {t(error)}</Notice>}
           {external.error && <Notice error>{external.error}</Notice>}
           <ResultGroup items={visible.filter((branch) => !branch.external)} detailQuery={detailQuery} />

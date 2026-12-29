@@ -8,6 +8,7 @@ import { toast } from '../lib/toast'
 import BranchImagesField from './BranchImagesField'
 import ReviewComments from './ReviewComments'
 import ReviewPhotos from './ReviewPhotos'
+import Stars, { StarPicker } from './Stars'
 import { Link, Notice } from './ui'
 import './Reviews.css'
 
@@ -19,6 +20,7 @@ export default function ReservationReview({ booking, accessToken, now }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [attempt, setAttempt] = useState(0)
+  const [score, setScore] = useState(0)
   const [files, setFiles] = useState([])
   const [removed, setRemoved] = useState([])
   const review = result?.review
@@ -39,6 +41,7 @@ export default function ReservationReview({ booking, accessToken, now }) {
 
   function open(nextAction) {
     setError('')
+    setScore(review?.score ?? 0)
     setFiles([])
     setRemoved([])
     setAction(nextAction)
@@ -48,7 +51,7 @@ export default function ReservationReview({ booking, accessToken, now }) {
     event.preventDefault()
     if (busy) return
     const fields = new FormData(event.currentTarget)
-    const body = { score: Number(fields.get('score')), comment: fields.get('comment')?.trim() || null }
+    const body = { score, comment: fields.get('comment')?.trim() || null }
     setBusy(true)
     setError('')
     try {
@@ -93,7 +96,7 @@ export default function ReservationReview({ booking, accessToken, now }) {
     </> : <>
       {review && action !== 'edit' && <div>
         <div className="review-heading">
-          <strong><span className="star" aria-hidden="true">★ </span>{t('별점 {score}/5', { score: review.score })}</strong>
+          <Stars score={review.score} />
           <time className="muted" dateTime={review.createdAt}>{dateLabel(review.createdAt, locale)}</time>
         </div>
         {review.comment && <p className="review-comment">{review.comment}</p>}
@@ -109,12 +112,7 @@ export default function ReservationReview({ booking, accessToken, now }) {
           : <p className="muted">{t('리뷰는 이용 종료 후 5일 안에 작성할 수 있어요.')}</p>)}
       {action && <form onSubmit={submit} aria-busy={busy}>
         {action === 'delete' ? <p>{t('리뷰를 삭제하면 이 예약에 다시 작성할 수 없어요. 삭제할까요?')}</p> : <>
-          <label>{t('별점')}
-            <select name="score" required defaultValue={review?.score ?? ''} disabled={busy}>
-              <option value="" disabled>{t('별점을 선택해 주세요.')}</option>
-              {[5, 4, 3, 2, 1].map((score) => <option key={score} value={score}>{t('별점 {score}/5', { score })}</option>)}
-            </select>
-          </label>
+          <StarPicker value={score} onChange={setScore} disabled={busy} />
           <label>{t('리뷰 내용 (선택)')}
             <textarea name="comment" maxLength={500} defaultValue={review?.comment ?? ''} readOnly={busy} />
             <small>{t('최대 500자')}</small>

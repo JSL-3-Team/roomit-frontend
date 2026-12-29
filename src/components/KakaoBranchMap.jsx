@@ -1,9 +1,9 @@
 import { useLanguage } from '../i18n/language'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { findAddressCenter, loadKakaoMaps } from '../api/kakaoMaps'
 import { allSearchRegions, defaultSearchRegion, provinces } from '../data/regions'
-import BranchPhoto from './BranchPhoto'
-import { Icon, Link } from './ui'
+import MapInfoCard from './MapInfoCard'
+import { Icon } from './ui'
 
 const nationwide = { latitude: 36.2, longitude: 127.8, level: 12 }
 const defaultCenter = provinces[defaultSearchRegion]
@@ -17,6 +17,10 @@ export default function KakaoBranchMap({ branches, query, onBounds, onSearchHere
   const [selectedId, setSelectedId] = useState(null)
   const [error, setError] = useState(false)
   const selected = branches.find((branch) => branch.id === selectedId)
+  const closeCard = useCallback(() => {
+    markers.current.get(selectedId)?.marker.getContent().focus({ preventScroll: true })
+    setSelectedId(null)
+  }, [selectedId])
 
   useEffect(() => {
     let active = true
@@ -39,7 +43,9 @@ export default function KakaoBranchMap({ branches, query, onBounds, onSearchHere
         }, search, target)
       }
       const reportViewport = () => updateBounds()
+      const clearSelection = () => setSelectedId(null)
       maps.event.addListener(map, 'idle', reportViewport)
+      maps.event.addListener(map, 'click', clearSelection)
       const resize = new ResizeObserver(() => {
         map.relayout()
         updateBounds()
@@ -48,6 +54,7 @@ export default function KakaoBranchMap({ branches, query, onBounds, onSearchHere
       cleanupMap = () => {
         resize.disconnect()
         maps.event.removeListener(map, 'idle', reportViewport)
+        maps.event.removeListener(map, 'click', clearSelection)
       }
       setInstance({ map, maps, updateBounds })
     }).catch(() => {
@@ -148,6 +155,13 @@ export default function KakaoBranchMap({ branches, query, onBounds, onSearchHere
     }
   }, [branches, instance])
 
+  useEffect(() => {
+    for (const [id, { marker }] of markers.current) {
+      marker.getContent().setAttribute('aria-pressed', id === selectedId)
+      marker.setZIndex(id === selectedId ? 5 : 0)
+    }
+  }, [branches, instance, selectedId])
+
   return <section className="map-panel kakao-map" aria-label={t('카카오맵')}>
     {error ? <p className="map-empty" role="alert">{t('카카오맵을 불러오지 못했어요. JavaScript 키와 등록된 도메인을 확인해 주세요.')}</p>
       : <div className="kakao-canvas" ref={canvas} />}
@@ -157,12 +171,7 @@ export default function KakaoBranchMap({ branches, query, onBounds, onSearchHere
     {instance && <button type="button" className="button small secondary map-locate" onClick={onLocate} disabled={locating}>
       <Icon name="locate" size={17} /> {t(locating ? '현재 위치 확인 중…' : '현재 위치')}
     </button>}
-    {selected && <div className="map-result">
-      <BranchPhoto src={selected.image} />
-      <div>{selected.mapsUrl ? <a href={selected.mapsUrl} target="_blank" rel="noreferrer"><strong>{selected.name}</strong><Icon name="arrow" size={17} /></a>
-        : <Link to={'/branches/' + selected.id + query}><strong>{selected.name}</strong><Icon name="arrow" size={17} /></Link>}
-        <small>{selected.address}</small></div>
-    </div>}
+    {instance && selected && <MapInfoCard key={selected.id} instance={instance} place={selected} query={query} onClose={closeCard} />}
     {instance && <div className="map-legend"><span>{t('● 등록 지점')}</span><span>{t('● 외부 시설')}</span></div>}
   </section>
 }
