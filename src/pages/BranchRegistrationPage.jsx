@@ -184,8 +184,7 @@ function BranchForm({ auth, branch, onSave }) {
     } catch (error) {
       const text = error.status === 401 ? t('로그인이 만료됐어요. 다시 로그인해 주세요.')
         : error.status === 403 ? t('지점 관리 권한이 없어요.')
-          : error.status === 405 && editing ? t('연결된 서버에서 지점 수정 기능을 사용할 수 없어요.')
-          : error instanceof TypeError ? t('서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.') : error.message
+          : error.status === 405 && editing ? t('연결된 서버에서 지점 수정 기능을 사용할 수 없어요.') : error.message
       setFeedback({ text, error: true })
     } finally {
       setBusy(false)
@@ -229,7 +228,7 @@ function BranchForm({ auth, branch, onSave }) {
     </section>
     {/* 지점 관리자가 등록하면 서버가 본인을 담당자로 지정한다. */}
     {auth.isAdmin && <section className="console-panel">
-      <div className="console-panel-head"><div><h2>{t('지점 관리자 (선택)')}</h2><p>{t('나중에 지정해도 돼요. 담당자가 없는 지점은 회원이 지점 관리자로 신청할 수 있어요.')}</p></div></div>
+      <div className="console-panel-head"><div><h2>{t('지점 관리자 (선택)')}</h2><p>{t('나중에 지점 수정 화면에서 지정해도 돼요.')}</p></div></div>
       <BranchMemberSearch accessToken={auth.accessToken} selectedMemberId={manager?.id} onSelect={setManager} busy={busy} />
       {manager && <div className="branch-admin-selection branch-admin-assignment">
         <div aria-live="polite"><strong>{manager.name}</strong><p>{manager.email}</p></div>

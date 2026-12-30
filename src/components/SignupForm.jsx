@@ -6,8 +6,6 @@ import { navigate } from '../lib/navigation'
 import { toast } from '../lib/toast'
 import { Icon } from './ui'
 
-const connectionError = '서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.'
-const errorText = (error) => error instanceof TypeError ? connectionError : error.message
 const isEmail = (value) => /^\S+@\S+\.\S+$/.test(value)
 
 // 백엔드 비밀번호 규칙과 같다: 8자 이상, ASCII 특수문자 포함, UTF-8 72바이트 이하
@@ -93,7 +91,7 @@ export default function SignupForm({ onLogin, returnTo }) {
       setIssued({ sentAt, expiresAt: sentAt + expiresInSeconds * 1000, resendAt: sentAt + resendAfterSeconds * 1000 })
       toast('인증번호를 보냈어요. 이메일을 확인해 주세요.')
     } catch (error) {
-      toast(errorText(error), { error: true })
+      toast(error.message, { error: true })
     } finally {
       setBusy('')
     }
@@ -112,7 +110,7 @@ export default function SignupForm({ onLogin, returnTo }) {
       toast('이메일 인증이 완료됐어요.')
       form.current?.elements.name.focus()
     } catch (error) {
-      toast(errorText(error), { error: true })
+      toast(error.message, { error: true })
     } finally {
       setBusy('')
     }
@@ -159,7 +157,7 @@ export default function SignupForm({ onLogin, returnTo }) {
     try {
       await signUp({ email, name: values.name.trim(), phoneNumber: formatPhone(values.phoneNumber), password, verificationToken: verified.token })
     } catch (error) {
-      toast(errorText(error), { error: true })
+      toast(error.message, { error: true })
       setBusy('')
       return
     }

@@ -54,8 +54,9 @@ export function useAuthSession() {
       // 로그인이 필요한 화면이 다시 로그인을 요구하지 않도록 세션을 지우기 직전에 홈으로 이동한다.
       await logoutMember(() => navigate('/'))
       toast('로그아웃했어요.')
-    } catch {
-      toast('로그아웃할 수 없어요. 다시 시도해 주세요.', { error: true })
+    } catch (error) {
+      // 연결 오류는 공통 토스트가 이미 알렸다.
+      if (!(error instanceof TypeError)) toast('로그아웃할 수 없어요. 다시 시도해 주세요.', { error: true })
     } finally {
       setLoggingOut(false)
     }

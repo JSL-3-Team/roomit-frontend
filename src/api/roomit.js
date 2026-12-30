@@ -2,12 +2,26 @@ import { getMemberSession, getSessionCredentials, setMemberSession, updateSessio
 import { navigate } from '../lib/navigation.js'
 import { toast } from '../lib/toast.js'
 
+// 응답을 받지 못한 요청은 서버에서 처리됐을 수도 있으므로 무조건 다시 시도하라고 안내하지 않는다.
+const networkMessage = '서버에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.'
+
+async function send(url, options) {
+  try {
+    return await fetch(url, options)
+  } catch (error) {
+    // 화면을 옮기며 취소한 요청은 알리지 않는다.
+    if (!(error instanceof TypeError) || options.signal?.aborted) throw error
+    toast(networkMessage, { error: true })
+    throw new TypeError(networkMessage, { cause: error })
+  }
+}
+
 async function request(path, { body, method = body === undefined ? 'GET' : 'POST', signal, accessToken, headers: extraHeaders } = {}) {
   const headers = new Headers(extraHeaders)
   const multipart = body instanceof FormData
   if (body !== undefined && !multipart) headers.set('Content-Type', 'application/json')
   if (accessToken) headers.set('Authorization', `Bearer ${accessToken}`)
-  const response = await fetch('/api' + path, {
+  const response = await send('/api' + path, {
     method, signal, headers, credentials: 'same-origin',
     body: multipart ? body : body === undefined ? undefined : JSON.stringify(body),
   })
@@ -41,15 +55,23 @@ const roleChangedResponse = '권한이 변경되어 로그아웃되었습니다.
 const roleChangedMessage = '회원 권한이 바뀌어 로그아웃됐어요. 다시 로그인해 주세요.'
 const isRoleChanged = (error) => error.status === 401 && error.message === roleChangedResponse
 
-function endSessionForRoleChange(session, error) {
+const sessionExpiredMessage = '로그인이 만료됐어요. 다시 로그인해 주세요.'
+// 로그인하지 않아도 볼 수 있는 화면. 로그인이 만료돼도 보던 화면에 그대로 둔다.
+const publicPath = /^\/(search\/(map|list)|login|signup|branches\/(?!new$)[\w-]+)?$/
+
+function endSession(session, error, message, { keepPublicPage = false } = {}) {
   // 요청한 화면이 같은 오류를 토스트로 띄워도 겹치지 않도록 문구를 맞춘다.
-  error.message = roleChangedMessage
+  error.message = message
   if (logoutInFlight || getMemberSession() !== session) return
-  const returnTo = window.location.pathname + window.location.search
-  navigate('/login?' + new URLSearchParams({ returnTo }), { replace: true })
+  const { pathname, search } = window.location
+  if (!keepPublicPage || !publicPath.test(pathname)) {
+    navigate('/login?' + new URLSearchParams({ returnTo: pathname + search }), { replace: true })
+  }
   setMemberSession(null)
-  toast(roleChangedMessage, { error: true })
+  toast(message, { error: true })
 }
+
+const endSessionForRoleChange = (session, error) => endSession(session, error, roleChangedMessage)
 
 function refreshSession(session, rejectedToken) {
   const credentials = getSessionCredentials(session)
@@ -61,7 +83,7 @@ function refreshSession(session, rejectedToken) {
     return updateSessionCredentials(session, accessToken, expiresAt)
   }).catch((error) => {
     if (isRoleChanged(error)) endSessionForRoleChange(session, error)
-    else if (!logoutInFlight && (error.status === 401 || error.status === 403) && getMemberSession() === session) setMemberSession(null)
+    else if (error.status === 401 || error.status === 403) endSession(session, error, sessionExpiredMessage, { keepPublicPage: true })
     throw error
   }).finally(() => {
     if (refreshInFlight?.promise === promise) refreshInFlight = undefined

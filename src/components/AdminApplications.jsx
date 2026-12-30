@@ -59,7 +59,8 @@ export default function AdminApplications({ accessToken, page, params }) {
           </div>
           <p className="muted">{[item.memberEmail, item.memberPhoneNumber].filter(Boolean).join(' · ')}</p>
           <dl>
-            <div><dt>{t('맡을 지점')}</dt><dd>{item.branchId == null ? t('새 지점 등록 예정') : item.branchName ?? t('지점 #{id}', { id: item.branchId })}</dd></div>
+            {/* 예전에 기존 지점을 골라 신청한 건은 승인하면 바로 담당자가 되므로 지점을 보여준다. */}
+            {item.branchId != null && <div><dt>{t('맡을 지점')}</dt><dd>{item.branchName ?? t('지점 #{id}', { id: item.branchId })}</dd></div>}
             <div><dt>{t('사업자번호')}</dt><dd>{businessNumberLabel(item.businessNumber)}</dd></div>
             <div><dt>{t('신청일')}</dt><dd>{dateLabel(item.createdAt, locale)}</dd></div>
             <div><dt>{t('신청 사유')}</dt><dd>{item.reason}</dd></div>

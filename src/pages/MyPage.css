@@ -323,7 +323,7 @@
 }
 
 .confirm-dialog { text-align: left; white-space: normal; }
-.account-dialog h2 + fieldset, .confirm-dialog label { margin-top: 14px; }
+.account-dialog :is(h2, h2 + p) + fieldset, .confirm-dialog label { margin-top: 14px; }
 .manager-application h2 { margin: 0; }
 .manager-application .account-fields { margin-top: 10px; }
 .application-list { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
