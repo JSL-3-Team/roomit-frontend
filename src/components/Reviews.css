@@ -45,7 +45,8 @@
 .comment-form { display: grid; gap: 8px; }
 .comment-form textarea { width: 100%; min-height: 64px; }
 .comment-failed { font-size: .87rem; }
-.review-comments > .button { width: auto; }
+.review-comments > .button,
+.review-comments > .comment-toggle { width: auto; }
 
 .review-summary { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; width: 100%; padding: 20px 22px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
 .review-summary > strong { font-size: 2.5rem; line-height: 1; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }

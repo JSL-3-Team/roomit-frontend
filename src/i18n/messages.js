@@ -644,6 +644,8 @@ export default {
   "댓글 내용": ["コメント内容", "Comment"],
   "댓글 등록": ["コメントを投稿", "Post comment"],
   "댓글 삭제": ["コメントの削除", "Delete comment"],
+  "댓글 접기": ["コメントを閉じる", "Hide comments"],
+  "댓글 {count}개 더 보기": ["コメントをさらに{count}件表示", "Show more comments ({count})"],
   "댓글 쓰기": ["コメントする", "Add a comment"],
   "댓글을 등록했어요.": ["コメントを投稿しました。", "Comment posted."],
   "댓글을 삭제했어요.": ["コメントを削除しました。", "Comment deleted."],
