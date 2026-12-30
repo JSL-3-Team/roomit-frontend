@@ -119,8 +119,6 @@ function BranchForm({ auth, branch, onSave }) {
   const [manager, setManager] = useState(null)
   const [managerError, setManagerError] = useState('')
   const editing = Boolean(branch)
-  // 지점 관리자가 등록하면 서버가 본인을 담당자로 지정한다.
-  const needsManager = !editing && auth.isAdmin
   const selectAddress = useCallback(({ address, latitude, longitude }) => {
     setLocation((previous) => ({
       address,
@@ -131,7 +129,7 @@ function BranchForm({ auth, branch, onSave }) {
 
   async function submit(event) {
     event.preventDefault()
-    if (busy || !address || !coordinates || (needsManager && !manager)) return
+    if (busy || !address || !coordinates) return
     const fields = new FormData(event.currentTarget)
     const body = {
       name: fields.get('name').trim(),
@@ -213,7 +211,7 @@ function BranchForm({ auth, branch, onSave }) {
   </form>
   const save = <>
     {feedback && <Notice error={feedback.error}>{feedback.text}</Notice>}
-    <div className="console-save"><button type="submit" form={formId} className="button" disabled={busy || !address || !coordinates || (needsManager && !manager)}>
+    <div className="console-save"><button type="submit" form={formId} className="button" disabled={busy || !address || !coordinates}>
       {busy ? t('저장 중…') : editing ? t('변경 사항 저장') : t('지점 등록')}
     </button></div>
   </>
@@ -224,18 +222,20 @@ function BranchForm({ auth, branch, onSave }) {
   </section>
 
   return <div className="console-form">
-    <section className="console-panel"><h2>{t('기본 정보')}</h2>{info}</section>
+    <section className="console-panel"><div className="console-panel-head"><div><h2>{t('기본 정보')}</h2>
+      {!auth.isAdmin && <p>{t('등록한 뒤에는 지점 이름과 주소를 직접 바꿀 수 없으니 정확히 입력해 주세요.')}</p>}</div></div>{info}</section>
     <section className="console-panel"><h2>{t('지점 사진')}</h2>
       <fieldset disabled={busy}><BranchImagesField files={files} onChange={setFiles} /></fieldset>
     </section>
-    {needsManager && <section className="console-panel"><h2>{t('지점 관리자')}</h2>
+    {/* 지점 관리자가 등록하면 서버가 본인을 담당자로 지정한다. */}
+    {auth.isAdmin && <section className="console-panel">
+      <div className="console-panel-head"><div><h2>{t('지점 관리자 (선택)')}</h2><p>{t('나중에 지정해도 돼요. 담당자가 없는 지점은 회원이 지점 관리자로 신청할 수 있어요.')}</p></div></div>
       <BranchMemberSearch accessToken={auth.accessToken} selectedMemberId={manager?.id} onSelect={setManager} busy={busy} />
       {manager && <div className="branch-admin-selection branch-admin-assignment">
         <div aria-live="polite"><strong>{manager.name}</strong><p>{manager.email}</p></div>
         <button type="button" className="button small secondary" disabled={busy} onClick={() => setManager(null)}>{t('선택 취소')}</button>
       </div>}
     </section>}
-    {needsManager && !manager && <p className="muted">{t('지점을 등록하려면 지점 관리자를 선택해 주세요.')}</p>}
     {save}
   </div>
 }
@@ -274,6 +274,24 @@ function StatusControl({ branch, isAdmin, accessToken, onSave }) {
       {options.map(([value, label]) => <option key={value} value={value}>{t(label)}</option>)}
     </select>
   </div>
+}
+
+// 예약을 받기까지 남은 단계를 보여주고, 모두 마치면 사라진다.
+function SetupSteps({ missing, path }) {
+  const { t } = useLanguage()
+  if (!missing.spaces && !missing.hours) return null
+  const steps = [
+    { title: '지점 등록', done: true },
+    { title: '공간 추가', done: !missing.spaces, menu: 'spaces' },
+    { title: '운영시간 설정', done: !missing.hours, menu: 'hours' },
+  ]
+  return <section className="setup-steps" aria-labelledby="setup-steps-heading">
+    <h2 id="setup-steps-heading">{t('아래 단계를 마치면 예약을 받을 수 있어요.')}</h2>
+    <ol>{steps.map(({ title, done, menu }, index) => <li key={title} data-done={done || undefined}>
+      <span aria-hidden="true">{done ? '✓' : index + 1}</span>
+      {done ? <strong>{t(title)}<span className="sr-only"> {t('완료')}</span></strong> : <Link to={path + menu}>{t(title)}</Link>}
+    </li>)}</ol>
+  </section>
 }
 
 function BranchConsole({ initialBranch, auth, params }) {
@@ -319,8 +337,7 @@ function BranchConsole({ initialBranch, auth, params }) {
         : <span className={'badge ' + (branchStatusTones[branch.status] ?? 'gray')}>{t(branchStatuses[branch.status] ?? branch.status)}</span>}
       <Link to={'/branches/' + branch.id} className="button small secondary">{t('손님 화면 보기')}</Link>
     </header>
-    {(missing.spaces || missing.hours) && <Notice>{t(missing.spaces && missing.hours ? '공간과 운영시간을 등록해야 예약을 받을 수 있어요.'
-      : missing.spaces ? '공간을 추가해야 예약을 받을 수 있어요.' : '운영시간을 설정해야 예약을 받을 수 있어요.')}</Notice>}
+    <SetupSteps missing={missing} path={path} />
     <div className="console-layout">
       <nav className="console-menu" aria-label={t('지점 관리 메뉴')}>
         {visible.map(({ key, title }) => <Link key={key} to={path + key} aria-current={key === active ? 'page' : undefined}>
@@ -342,6 +359,16 @@ function BranchEditor({ id, auth, params }) {
   return <BranchConsole initialBranch={branches[0]} auth={auth} params={params} />
 }
 
+// 지점 관리자는 한 지점만 맡을 수 있어, 이미 맡은 지점이 있으면 그 지점의 관리 화면으로 보낸다.
+function OwnBranchForm({ auth }) {
+  const { t } = useLanguage()
+  const { branches, loading, error } = useBranches(undefined, auth.accessToken)
+  if (loading) return <Notice>{t('지점 정보를 불러오는 중이에요.')}</Notice>
+  if (error) return <Notice error>{error}</Notice>
+  if (branches.length) return <Redirect to={'/branches/' + branches[0].id + '/edit'} message="이미 맡은 지점이 있어 관리 화면으로 이동했어요." />
+  return <BranchForm auth={auth} />
+}
+
 export default function BranchRegistrationPage({ auth, id, params }) {
   const { t } = useLanguage()
   const path = id ? '/branches/' + id + '/edit' + (params.size ? '?' + params : '') : '/branches/new'
@@ -349,7 +376,7 @@ export default function BranchRegistrationPage({ auth, id, params }) {
     <Link className="back-link" to="/admin/branches">{t('← 지점 관리')}</Link>
     {!id && <h1>{t('지점 등록')}</h1>}
     <AdminOnly auth={auth} allowed={auth.canManageBranches} returnTo={path} {...branchAccessMessages}>
-      {id ? <BranchEditor id={id} auth={auth} params={params} /> : <BranchForm auth={auth} />}
+      {id ? <BranchEditor id={id} auth={auth} params={params} /> : auth.isAdmin ? <BranchForm auth={auth} /> : <OwnBranchForm auth={auth} />}
     </AdminOnly>
   </div>
 }

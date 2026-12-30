@@ -24,6 +24,8 @@ export const provinces = Object.fromEntries(definitions.map(([id, name, latitude
 ]))
 export const defaultSearchRegion = '서울'
 export const allSearchRegions = 'all'
+// 특정 지역 대신 현재 위치를 기준으로 검색한다.
+export const nearbyRegion = 'nearby'
 
 const aliases = new Map(definitions.flatMap(([id, name]) => [[id, id], [name, id]]))
 for (const [id, name] of definitions) {
@@ -35,7 +37,7 @@ aliases.set('제주도', '제주')
 
 export function readRegion(params) {
   const raw = params.get('region') ?? ''
-  if (raw === allSearchRegions) return { region: raw, district: '' }
+  if (raw === allSearchRegions || raw === nearbyRegion) return { region: raw, district: '' }
   const legacyDistrict = provinces.서울.districts.includes(raw) ? raw : ''
   const region = aliases.get(raw) ?? (legacyDistrict ? '서울' : '')
   const district = params.get('district') ?? legacyDistrict

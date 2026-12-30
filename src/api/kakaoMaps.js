@@ -112,6 +112,8 @@ function searchByKeyword(services, text, options) {
         name: place.place_name,
         address: place.road_address_name || place.address_name,
         ...branchCoordinates(place.y, place.x),
+        phoneNumber: place.phone,
+        category: place.category_name?.split(' > ').at(-1),
         mapsUrl: place.place_url,
         external: true,
         rooms: [],

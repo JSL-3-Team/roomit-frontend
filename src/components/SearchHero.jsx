@@ -2,7 +2,7 @@ import { useLanguage } from '../i18n/language'
 import { navigate } from '../lib/navigation'
 import { readRegion, splitSearchTerm } from '../data/regions'
 import { Icon } from './ui'
-import RegionFields from './RegionFields'
+import RegionPicker from './RegionPicker'
 
 export default function SearchHero({ compact = false, params = new URLSearchParams() }) {
   const { t } = useLanguage()
@@ -22,7 +22,7 @@ export default function SearchHero({ compact = false, params = new URLSearchPara
     navigate('/search/map' + (next.size ? '?' + next : ''), { scroll: !compact })
   }
 
-  const fields = <RegionFields region={region} district={district} />
+  const fields = <RegionPicker region={region} district={district} />
   const input = <input aria-label={t('지역, 공간 이름 또는 유형')} name="q" defaultValue={current.query} placeholder={t('지역, 공간 이름 또는 유형')} />
   const formKey = JSON.stringify([current.query, region, district])
   if (compact) return <header className="search-header">
