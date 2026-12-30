@@ -296,7 +296,7 @@ export function listAdminReservations(accessToken, { page, size, sort, memberId 
 }
 export const cancelAdminReservation = (id, accessToken) =>
   api(adminReservationsPath + '/' + encodeURIComponent(id) + '/cancel', { method: 'POST', accessToken })
-// 지점 관리자용 예약 API. 회원 연락처와 결제를 함께 내려주고, 취소하면 결제된 금액도 환불하기로 한다.
+// 담당 지점의 예약 API. 지점 관리자용 취소는 아직 서버에 없다. 목록에 결제가 함께 오면 취소할 수 있는 서버로 본다.
 const branchReservationsPath = (branchId) => '/branch-admin' + branchPath(branchId) + '/reservations'
 export const listBranchReservations = (branchId, accessToken, { page, size, sort }, signal) =>
   api(branchReservationsPath(branchId) + '?' + new URLSearchParams({ page, size, sort }), { accessToken, signal })

@@ -1,19 +1,15 @@
-import { getAdminMember, listAdminPayments, listAdminReservations, listBranchReservations } from './roomit'
+import { getAdminMember, listAdminPayments, listBranchReservations } from './roomit'
 
-// 전체 관리자용 예약 API에는 지점 필터가 없어 전체 예약에서 이 지점의 공간만 고른다. 삭제된 공간의 예약은 나오지 않는다.
-export async function loadBranchReservations({ branchId, spaces, isAdmin, accessToken }, signal) {
-  const spaceIds = new Set(spaces.map((space) => space.id))
+export async function loadBranchReservations(branchId, accessToken, signal) {
   const items = []
   for (let page = 0; ; page++) {
-    const query = { page, size: 50, sort: 'LATEST' }
-    const result = isAdmin ? await listAdminReservations(accessToken, query, signal)
-      : await listBranchReservations(branchId, accessToken, query, signal)
-    items.push(...isAdmin ? result.content.filter((item) => spaceIds.has(item.spaceId)) : result.content)
+    const result = await listBranchReservations(branchId, accessToken, { page, size: 50, sort: 'LATEST' }, signal)
+    items.push(...result.content)
     if (!result.hasNext || !result.content.length) return items
   }
 }
 
-// 지점 관리자용 응답에는 회원 연락처와 결제가 함께 온다. 전체 관리자는 따로 조회해 같은 모양으로 맞춘다.
+// 예약 목록에는 회원 연락처와 결제가 없다. 둘 다 전체 관리자만 조회할 수 있어 지점 관리자에게는 목록 그대로 보여준다.
 // payment가 undefined면 조회 실패, null이면 결제가 없는 예약이다.
 export async function withContacts(items, { isAdmin, accessToken }, signal) {
   if (!isAdmin || !items.length) return items

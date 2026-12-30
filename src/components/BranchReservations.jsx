@@ -22,7 +22,9 @@ function ReservationItem({ item, branch, spaceName, loading, now, auth, reload }
   const status = reservationStatus(item, now)
   const when = `${dayLabel(item.startAt, locale)} ${hoursLabel(item.startAt, item.endAt)}`
   const upcoming = Date.parse(item.startAt) > now
-  const pending = isPendingReservationCancelable(item, now)
+  // 지점 관리자는 서버가 결제를 함께 내려줄 때만 연락하거나 취소할 수 있다.
+  const manageable = auth.isAdmin || payment !== undefined
+  const pending = manageable && isPendingReservationCancelable(item, now)
   const refundable = upcoming && status === 'CONFIRMED' && payment?.status === 'DONE'
   const mailto = memberEmail && 'mailto:' + encodeURIComponent(memberEmail) + '?subject='
     + encodeURIComponent(t('[룸잇] {branch} 예약 안내 ({when})', { branch: branch.name, when }))
@@ -41,7 +43,7 @@ function ReservationItem({ item, branch, spaceName, loading, now, auth, reload }
       <div className="branch-reservation-member">
         <strong>{memberName || t('회원 #{id}', { id: item.memberId })}</strong>
         {loading ? <span>{t('연락처를 불러오는 중이에요.')}</span>
-          : <span>{[memberPhoneNumber, memberEmail].filter(Boolean).join(' · ') || t('확인할 수 있는 연락처가 없어요.')}</span>}
+          : manageable && <span>{[memberPhoneNumber, memberEmail].filter(Boolean).join(' · ') || t('확인할 수 있는 연락처가 없어요.')}</span>}
       </div>
       <div className="branch-reservation-actions">
         {memberPhoneNumber && <a className="button small secondary" href={'tel:' + memberPhoneNumber}><Icon name="phone" size={15} />{t('전화하기')}</a>}
@@ -51,7 +53,7 @@ function ReservationItem({ item, branch, spaceName, loading, now, auth, reload }
           note="취소해도 회원에게 알림이 가지 않아요. 먼저 연락해서 사정을 알려 주세요." />}
       </div>
     </div>
-    {!loading && upcoming && status === 'CONFIRMED' && payment === undefined && <Notice error>{t('이 예약의 결제 정보를 조회할 수 없어요.')}</Notice>}
+    {auth.isAdmin && !loading && upcoming && status === 'CONFIRMED' && payment === undefined && <Notice error>{t('이 예약의 결제 정보를 조회할 수 없어요.')}</Notice>}
   </li>
 }
 
@@ -76,16 +78,16 @@ export default function BranchReservations({ branch, spaces, auth, params }) {
   useEffect(() => {
     const controller = new AbortController()
     const { signal } = controller
-    loadBranchReservations({ branchId: branch.id, spaces, isAdmin, accessToken }, signal)
+    loadBranchReservations(branch.id, accessToken, signal)
       .then((items) => { if (!signal.aborted) setResult({ items }) })
-      // 지점 관리자용 예약 API가 아직 없는 서버는 404나 405로 답한다.
-      .catch((error) => { if (!signal.aborted) setResult({ error, unavailable: !isAdmin && [404, 405].includes(error.status) }) })
+      .catch((error) => { if (!signal.aborted) setResult({ error }) })
     return () => controller.abort()
-  }, [branch.id, spaces, isAdmin, accessToken, attempt])
+  }, [branch.id, accessToken, attempt])
 
   const groups = Object.fromEntries(reservationTabs.map((key) => [key, []]))
   for (const item of result?.items ?? []) if (!memoOnly || item.memo) groups[reservationTab(item, now)].push(item)
   groups.upcoming.sort((a, b) => Date.parse(a.startAt) - Date.parse(b.startAt))
+  const limited = !isAdmin && Boolean(result?.items?.length) && result.items.every((item) => item.payment === undefined)
   const visible = groups[tab].slice(page * pageSize, (page + 1) * pageSize)
   const visibleKey = JSON.stringify([attempt, visible.map((item) => item.id)])
   const detailed = contacts?.key === visibleKey ? contacts.items : null
@@ -117,14 +119,12 @@ export default function BranchReservations({ branch, spaces, auth, params }) {
   }
 
   return <section className="console-panel branch-reservations">
-    <div className="console-panel-head"><div><h2>{t('예약·요청 사항')}</h2><p>{t('손님이 남긴 요청 사항을 확인하고, 필요하면 연락하거나 예약을 취소할 수 있어요.')}</p></div></div>
-    {!result ? <Notice>{t('예약 내역을 불러오는 중이에요.')}</Notice> : result.unavailable ? <div className="console-empty">
-      <strong>{t('지점 관리자용 예약 조회를 준비하고 있어요.')}</strong>
-      <p>{t('준비될 때까지는 전체 관리자에게 예약 확인을 요청해 주세요.')}</p>
-    </div> : result.error ? <>
+    <div className="console-panel-head"><div><h2>{t('예약·요청 사항')}</h2><p>{t(limited ? '우리 지점에 들어온 예약과 손님이 남긴 요청 사항이에요.' : '손님이 남긴 요청 사항을 확인하고, 필요하면 연락하거나 예약을 취소할 수 있어요.')}</p></div></div>
+    {!result ? <Notice>{t('예약 내역을 불러오는 중이에요.')}</Notice> : result.error ? <>
       <Notice error>{t('예약 내역을 불러올 수 없어요.')}</Notice>
       <div className="action-row"><button type="button" className="button secondary" onClick={() => reload()}>{t('다시 시도')}</button></div>
     </> : <>
+      {limited && <Notice>{t('손님에게 연락하거나 예약을 취소해야 하면 예약 날짜와 회원 번호를 전체 관리자에게 알려 주세요.')}</Notice>}
       <nav className="reservation-tabs" aria-label={t('예약 구분')}>
         {reservationTabs.map((key) => <Link key={key} to={href(key)} aria-current={tab === key ? 'page' : undefined}>
           {t(tabs[key].label)} <span>{groups[key].length.toLocaleString(locale)}</span>
