@@ -145,7 +145,7 @@ export async function loadNextBooking(accessToken, signal) {
       if (item.status === 'CONFIRMED' && Date.parse(item.startAt) > now) nextBooking = item
     }
     if (!result.hasNext || !result.content.length || Date.parse(result.content.at(-1).startAt) <= now) {
-      return { totalElements: result.totalElements, items: nextBooking ? await withSpaces([nextBooking], signal) : [] }
+      return { items: nextBooking ? await withSpaces([nextBooking], signal) : [] }
     }
   }
 }

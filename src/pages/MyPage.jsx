@@ -140,16 +140,16 @@ function AccountBanner({ name, loginPath }) {
   </div>
 }
 
-function ActivityLinks({ reservations, payments }) {
-  const { locale, t } = useLanguage()
+function ActivityLinks() {
+  const { t } = useLanguage()
   return <div className="account-shortcuts">
-    {Object.entries({ reservations, payments }).map(([key, count]) => {
+    {['reservations', 'payments'].map((key) => {
       const { title, icon, description } = sections[key]
       return <Link key={key} to={`/mypage/${key}`} className="account-shortcut">
         <span className={'account-icon account-shortcut-icon ' + key}><Icon name={icon} size={22} /></span>
         <span className="account-shortcut-copy">
           <strong>{t(title)}</strong>
-          {count == null ? <span>{t(description)}</span> : <strong className="account-count">{t('{count}건', { count: count.toLocaleString(locale) })}</strong>}
+          <span>{t(description)}</span>
         </span>
         <Icon name="chevron" size={18} />
       </Link>
@@ -274,7 +274,7 @@ function SignedInAccount({ section, id, auth, page, tab }) {
   const nextBooking = result?.items?.[0]
   return <>
     <AccountBanner name={auth.memberProfile?.name || auth.memberName} />
-    <ActivityLinks reservations={result?.totalElements} />
+    <ActivityLinks />
     <div className="account-overview">
       <NextBooking item={Date.parse(nextBooking?.startAt) > now ? nextBooking : null} checking={!result} available={!result?.error} />
       <MemberProfile auth={auth} />

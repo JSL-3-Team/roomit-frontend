@@ -1,11 +1,12 @@
 import { useLanguage } from '../i18n/language'
-import { useCallback, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { hasKakaoMaps } from '../api/kakaoMaps'
 import KakaoBranchMap from '../components/KakaoBranchMap'
 import useExternalPlaces, { mergePlaces } from '../data/useExternalPlaces'
 import BranchCard from '../components/BranchCard'
+import PlaceGuide from '../components/PlaceGuide'
 import SearchHero from '../components/SearchHero'
-import { Empty, Link, Notice } from '../components/ui'
+import { Empty, Icon, Link, Notice } from '../components/ui'
 import { useBranches } from '../data/useBranches'
 import useDeviceLocation from '../data/useDeviceLocation'
 import { allSearchRegions, defaultSearchRegion, matchesRegion, nearbyRegion, readRegion, splitSearchTerm } from '../data/regions'
@@ -43,6 +44,8 @@ function ResultGroup({ items, external = false, detailQuery }) {
 export default function SearchPage({ params }) {
   const { locale, t } = useLanguage()
   const { branches, loading, error } = useBranches()
+  const [guideOpen, setGuideOpen] = useState(false)
+  const guideToggle = useRef(null)
   const typed = splitSearchTerm(params.get('q') ?? '')
   const query = typed.query
   const normalizedQuery = query.toLowerCase()
@@ -99,7 +102,13 @@ export default function SearchPage({ params }) {
   }
 
   return <div className="container search-layout">
-    <SearchHero compact params={params} />
+    <SearchHero compact params={params} action={<button type="button" ref={guideToggle} className="guide-toggle"
+      aria-expanded={guideOpen} aria-controls="place-guide" onClick={() => setGuideOpen(!guideOpen)}>
+      <Icon name="info" size={17} />{t('등록 지점·외부 시설 안내')}</button>} />
+    {guideOpen && <PlaceGuide id="place-guide" onClose={() => {
+      setGuideOpen(false)
+      guideToggle.current?.focus()
+    }} />}
     <div className="map-results">
       {hasKakaoMaps ? <KakaoBranchMap branches={filtered} query={detailQuery} onBounds={onBounds}
         onSearchHere={canSearchHere ? searchHere : undefined} region={region} district={district}

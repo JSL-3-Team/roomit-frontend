@@ -4,7 +4,7 @@ import { readRegion, splitSearchTerm } from '../data/regions'
 import { Icon } from './ui'
 import RegionPicker from './RegionPicker'
 
-export default function SearchHero({ compact = false, params = new URLSearchParams() }) {
+export default function SearchHero({ compact = false, params = new URLSearchParams(), action }) {
   const { t } = useLanguage()
   const current = splitSearchTerm(params.get('q') ?? '')
   const { region, district } = current.region ? current : readRegion(params)
@@ -26,7 +26,7 @@ export default function SearchHero({ compact = false, params = new URLSearchPara
   const input = <input aria-label={t('지역, 공간 이름 또는 유형')} name="q" defaultValue={current.query} placeholder={t('지역, 공간 이름 또는 유형')} />
   const formKey = JSON.stringify([current.query, region, district])
   if (compact) return <header className="search-header">
-    <h1>{t('공간 검색')}</h1>
+    <div className="search-title"><h1>{t('공간 검색')}</h1>{action}</div>
     <form className="search-controls" key={formKey} onSubmit={search}>
       <div className="search-box"><Icon name="search" size={19} />{input}</div>
       <div className="search-regions">{fields}</div>
