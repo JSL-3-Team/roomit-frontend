@@ -121,7 +121,7 @@ export default function ReservationReview({ booking, accessToken, now }) {
             <legend>{t('리뷰 사진 (선택)')} <small>{t('최대 {count}장, 한 장에 5MB', { count: maxPhotos })}</small></legend>
             <BranchImagesField label={t('리뷰 사진')} files={files} onChange={setFiles} savedPhotos={savedPhotos}
               onRemoveSaved={(url) => setRemoved((previous) => [...previous, url])}
-              limit={maxPhotos - savedPhotos.length} allowGif={false} showCover={false} />
+              showCover={false} />
           </fieldset>
         </>}
         {error && <Notice error>{error}</Notice>}

@@ -6,6 +6,9 @@ import { currentTimestamp, lastBookingDate, slotAt, slotLabel, today, won } from
 import { bookingTimes, hour, isBookingAvailable } from '../lib/booking'
 import { Link, Notice } from './ui'
 
+// 결제 대기 예약이 너무 많을 때의 서버 메시지. 응답에 별도 코드가 없어 메시지로 구분한다.
+const pendingLimitMessage = '결제 대기 중인 예약은 3개까지만 가능합니다.'
+
 const isBookingDate = (date) => /^\d{4}-\d{2}-\d{2}$/.test(date ?? '') && date >= today() && date <= lastBookingDate()
 
 export default function BookingPanel({ branch, rooms, room, onSelectRoom, initialDate, auth }) {
@@ -81,7 +84,7 @@ export default function BookingPanel({ branch, rooms, room, onSelectRoom, initia
       if (!record?.id || record.status !== 'PENDING_PAYMENT') throw new Error('예약 결과를 확인할 수 없어요. 예약 내역을 확인해 주세요.')
       navigate('/payments/checkout?reservationId=' + encodeURIComponent(record.id))
     } catch (failure) {
-      if (failure.status === 409) {
+      if (failure.status === 409 && failure.message !== pendingLimitMessage) {
         setRange(null)
         setRefresh((value) => value + 1)
       }
@@ -135,6 +138,7 @@ export default function BookingPanel({ branch, rooms, room, onSelectRoom, initia
       <div className="total"><dt>{t('결제할 금액')}</dt><dd>{won(room.price * hours, locale)}</dd></div>
     </dl>}
     {error && <Notice error>{error}</Notice>}
+    {error === pendingLimitMessage && <Link to="/mypage/reservations" className="button secondary full">{t('결제 대기 예약 보기')}</Link>}
     {canReserve ? <button className="button full" type="submit" disabled={busy || !complete || !available(range.start, range.end)}>{busy ? t('예약하는 중…') : t('예약하고 결제하기')}</button>
       : <Link to={'/login?' + new URLSearchParams({ returnTo: '/branches/' + branch.id + '?' + new URLSearchParams({ date }) })} className="button full">{t('로그인하고 예약하기')}</Link>}
     <p className="fine-print">{t('이용 시작 24시간 전까지 전액 환불돼요.')}</p>

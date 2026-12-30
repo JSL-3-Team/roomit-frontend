@@ -39,7 +39,7 @@ function ApplicationDialog({ accessToken, onClose, onSaved }) {
     onClose={onClose} onCancel={(event) => { if (busy) event.preventDefault() }}>
     <form onSubmit={submit} aria-busy={busy}>
       <h2 id="manager-application-title">{t('지점 관리자 신청')}</h2>
-      <p className="muted">{t('승인되면 다시 로그인한 뒤 지점 이름, 주소, 사진을 등록할 수 있어요.')}</p>
+      <p className="muted">{t('승인되면 다시 로그인한 뒤 지점 이름, 주소, 사진을 입력해 지점 등록을 신청할 수 있어요.')}</p>
       <fieldset disabled={busy}>
         <label>{t('사업자번호')}<input name="businessNumber" inputMode="numeric" required maxLength={12} placeholder="000-00-00000" autoComplete="off" /></label>
         <label>{t('신청 사유')}<textarea name="reason" required maxLength={500} rows={4} /><small>{t('최대 500자')}</small></label>
@@ -90,7 +90,7 @@ export default function ManagerApplication({ accessToken }) {
         setAttempt((value) => value + 1)
       }}>{t('다시 시도')}</button></div>
     </> : <>
-      <p className="muted">{t(pending ? '신청을 확인하고 있어요. 승인되면 다시 로그인한 뒤 지점을 등록할 수 있어요.'
+      <p className="muted">{t(pending ? '신청을 확인하고 있어요. 승인되면 다시 로그인한 뒤 지점 등록을 신청할 수 있어요.'
         : application?.status === 'REJECTED' ? '신청이 거절됐어요. 사유를 확인하고 다시 신청할 수 있어요.'
           : '룸잇에 새 지점을 열고 싶다면 신청해 주세요. 승인되면 지점을 등록하고 공간과 예약 시간을 직접 관리할 수 있어요.')}</p>
       {application && application.status !== 'APPROVED' && <dl className="account-fields">

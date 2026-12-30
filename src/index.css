@@ -60,6 +60,7 @@ em { font-style: normal; color: var(--blue-dark); }
 .badge { display: inline-flex; align-items: center; padding: 4px 9px; width: max-content; border-radius: 30px; background: #dfedff; color: #15519d; font-size: .76rem; font-weight: 700; white-space: nowrap; }
 .badge.gray { background: #edf1f7; color: #465571; }
 .badge.green { background: #def6ea; color: #086948; }
+.badge.amber { background: #fff0d6; color: #8a4600; }
 .badge.red { background: #ffe8ed; color: #a51c39; }
 .notice { background: #e3efff; border: 1px solid #d5e6fc; padding: 13px 16px; border-radius: 10px; line-height: 1.5; }
 .notice.error { color: #9e1736; background: #fff0f3; border-color: #f5ced8; }
@@ -310,6 +311,7 @@ em { font-style: normal; color: var(--blue-dark); }
 .password-rules li { display: flex; align-items: center; gap: 4px; }
 .rule-dot { width: 14px; height: 14px; border: 1.5px solid #aebfda; border-radius: 50%; }
 .password-rules .met { color: #087443; font-weight: 650; }
+.password-reset-sent { display: grid; gap: 14px; margin-top: 20px; }
 .auth-switch { margin-top: 18px; color: var(--muted); text-align: center; }
 .auth-switch a { color: var(--blue-dark); font-weight: 700; text-decoration: underline; }
 

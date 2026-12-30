@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { loadAdminRefunds, loadAdminReservations } from '../api/reservationHistory'
 import AdminApplications from '../components/AdminApplications'
+import AdminBranchApprovals from '../components/AdminBranchApprovals'
 import AdminMembers from '../components/AdminMembers'
 import AdminOnly from '../components/AdminOnly'
 import AdminReservationDetail from '../components/AdminReservationDetail'
@@ -20,6 +21,7 @@ const tabs = [
   { value: 'all', label: '전체 예약', empty: '예약 내역을 찾을 수 없어요' },
   { value: 'refund', label: '환불', empty: '환불할 수 있는 예약이 없어요.' },
   { value: 'applications', label: '지점 관리자 신청' },
+  { value: 'branches', label: '지점 등록 신청' },
   { value: 'members', label: '회원 관리' },
 ]
 
@@ -131,7 +133,8 @@ export default function AdminReservationsPage({ auth, params }) {
   const tab = tabs.find(({ value }) => value === params.get('tab')) ?? tabs[0]
   const membersTab = tab.value === 'members'
   const applicationsTab = tab.value === 'applications'
-  const url = membersTab || applicationsTab ? `${path}?${params}` : reservationsUrl(tab.value, page, sort, memberId)
+  const branchesTab = tab.value === 'branches'
+  const url = membersTab || applicationsTab || branchesTab ? `${path}?${params}` : reservationsUrl(tab.value, page, sort, memberId)
 
   return <div className="container page account-page">
     <header className="account-heading">
@@ -152,6 +155,7 @@ export default function AdminReservationsPage({ auth, params }) {
         {membersTab
           ? <AdminMembers key={JSON.stringify([auth.accessToken, url])} auth={auth} params={params} />
           : applicationsTab ? <AdminApplications key={JSON.stringify([auth.accessToken, url])} accessToken={auth.accessToken} page={page} params={params} />
+          : branchesTab ? <AdminBranchApprovals key={auth.accessToken} accessToken={auth.accessToken} />
           : <ManagedReservations key={JSON.stringify([auth.accessToken, url])} accessToken={auth.accessToken}
             page={page} sort={sort} memberId={memberId} tab={tab} />}
       </div>

@@ -40,11 +40,10 @@ function BranchTable({ auth }) {
   if (loading) return <Notice>{t('지점을 불러오는 중이에요.')}</Notice>
   if (error) return <Notice error>{error}</Notice>
 
-  // 지점 관리자는 한 지점만 맡을 수 있어, 맡은 지점이 없을 때만 직접 등록할 수 있다.
   if (!auth.isAdmin && !branches.length) return <div className="console-empty">
     <strong>{t('아직 맡은 지점이 없어요.')}</strong>
-    <p>{t('운영할 지점을 등록하면 바로 관리할 수 있어요.')}</p>
-    <Link className="button" to="/branches/new">{t('지점 등록')}</Link>
+    <p>{t('운영할 지점을 신청해 주세요. 전체 관리자가 승인하면 손님에게 보여요.')}</p>
+    <Link className="button" to="/branches/new">{t('새 지점 등록 신청')}</Link>
   </div>
 
   const query = keyword.trim().toLowerCase()
@@ -73,7 +72,7 @@ export default function AdminBranchesPage({ auth }) {
   return <div className="container page console">
     <header className="console-head">
       <h1>{t('지점 관리')}</h1>
-      {auth.isAdmin && <Link className="button" to="/branches/new">{t('지점 등록')}</Link>}
+      {auth.canManageBranches && <Link className="button" to="/branches/new">{t(auth.isAdmin ? '지점 등록' : '새 지점 등록 신청')}</Link>}
     </header>
     <AdminOnly auth={auth} allowed={auth.canManageBranches} returnTo="/admin/branches" {...branchAccessMessages}><BranchTable auth={auth} /></AdminOnly>
   </div>

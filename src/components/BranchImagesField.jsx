@@ -16,14 +16,14 @@ function FilePreview({ file }) {
   return <img ref={image} alt="" />
 }
 
-const photoTypes = ['image/jpeg', 'image/png', 'image/webp']
+const types = ['image/jpeg', 'image/png', 'image/webp']
 
-// limit은 새로 고를 수 있는 사진 수다. onRemoveSaved를 넘기면 저장된 사진에도 삭제 버튼을 보여준다.
-export default function BranchImagesField({ files, onChange, savedPhotos = [], onRemoveSaved, label, limit = maxPhotos, allowGif = true, showCover = true }) {
+// 저장된 사진과 새로 고른 사진을 합쳐 최대 장수를 넘지 않게 한다. onRemoveSaved를 넘기면 저장된 사진에도 삭제 버튼을 보여준다.
+export default function BranchImagesField({ files, onChange, savedPhotos = [], onRemoveSaved, label, showCover = true }) {
   const { t } = useLanguage()
   const id = useId()
   const [problem, setProblem] = useState(null)
-  const types = allowGif ? [...photoTypes, 'image/gif'] : photoTypes
+  const limit = maxPhotos - savedPhotos.length
 
   function select(event) {
     const next = addImageFiles(files, Array.from(event.currentTarget.files), { types, limit })
@@ -34,8 +34,8 @@ export default function BranchImagesField({ files, onChange, savedPhotos = [], o
 
   return <div className="branch-images-field">
     {problem && <Notice error>{problem === 'size' ? t('사진은 한 장에 5MB까지 올릴 수 있어요.')
-      : problem === 'count' ? t('사진은 최대 {count}장까지 추가할 수 있어요.', { count: limit })
-        : allowGif ? t('비어 있지 않은 JPG, PNG, GIF, WEBP 사진을 선택해 주세요.') : t('비어 있지 않은 JPG, PNG, WEBP 사진을 선택해 주세요.')}</Notice>}
+      : problem === 'count' ? t('사진은 저장된 사진까지 합쳐 최대 {count}장이에요.', { count: maxPhotos })
+        : t('비어 있지 않은 JPG, PNG, WEBP 사진을 선택해 주세요.')}</Notice>}
     <ul className="branch-images-list" aria-label={label ?? t('지점 사진')}>
       {savedPhotos.map((url, index) => <li key={url}>
         <BranchPhoto src={url} alt={t('사진 {number}', { number: index + 1 })} loading="lazy" />

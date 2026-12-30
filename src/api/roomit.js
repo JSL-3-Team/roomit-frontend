@@ -50,14 +50,14 @@ async function requestSessionCredentials(signal) {
   return { accessToken, expiresAt: Date.now() + expiresIn * 1000 }
 }
 
-// 관리자가 회원 권한을 바꾸면 백엔드가 기존 토큰을 모두 무효로 하고 이 메시지로 알린다. 응답에 별도 코드가 없어 메시지로 구분한다.
+// 회원 권한이 바뀌거나 임시 비밀번호를 발급하면 백엔드가 기존 토큰을 모두 무효로 하고 이 메시지로 알린다. 응답에 별도 코드가 없어 메시지로 구분한다.
 const roleChangedResponse = '권한이 변경되어 로그아웃되었습니다. 다시 로그인해 주세요.'
-const roleChangedMessage = '회원 권한이 바뀌어 로그아웃됐어요. 다시 로그인해 주세요.'
+const roleChangedMessage = '회원 권한이나 비밀번호가 바뀌어 로그아웃됐어요. 다시 로그인해 주세요.'
 const isRoleChanged = (error) => error.status === 401 && error.message === roleChangedResponse
 
 const sessionExpiredMessage = '로그인이 만료됐어요. 다시 로그인해 주세요.'
 // 로그인하지 않아도 볼 수 있는 화면. 로그인이 만료돼도 보던 화면에 그대로 둔다.
-const publicPath = /^\/(search\/(map|list)|login|signup|branches\/(?!new$)[\w-]+)?$/
+const publicPath = /^\/(search\/(map|list)|login|signup|password-reset|branches\/(?!new$)[\w-]+)?$/
 
 function endSession(session, error, message, { keepPublicPage = false } = {}) {
   // 요청한 화면이 같은 오류를 토스트로 띄워도 겹치지 않도록 문구를 맞춘다.
@@ -326,6 +326,7 @@ export const withdrawAdminMember = (id, accessToken) =>
 export const sendEmailCode = (email) => api('/member/email/send', { body: { email } })
 export const verifyEmailCode = (email, code) => api('/member/email/verify', { body: { email, code } })
 export const signUp = (body) => api('/member/signup', { body })
+export const resetPassword = (body) => api('/member/password/reset', { body })
 export const login = (body) => api('/member/login', { body })
 const profilePath = '/user/member/profile'
 async function requestCurrentMember(send, accessToken, signal) {

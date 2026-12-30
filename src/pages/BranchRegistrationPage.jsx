@@ -7,6 +7,7 @@ import BranchAdminForm from '../components/BranchAdminForm'
 import BranchHolidays from '../components/BranchHolidays'
 import BranchHours from '../components/BranchHours'
 import BranchReviews from '../components/BranchReviews'
+import BranchApproveButton from '../components/BranchApproveButton'
 import ConfirmButton from '../components/ConfirmButton'
 import BranchPhoto from '../components/BranchPhoto'
 import BranchSpaces from '../components/BranchSpaces'
@@ -166,7 +167,7 @@ function BranchForm({ auth, branch, onSave }) {
           }
         }
         if (!assignmentError && !imageError && detailConfirmed) {
-          toast('지점을 등록했어요.')
+          toast(saved.status === 'PENDING' ? '지점 등록을 신청했어요. 전체 관리자가 승인하면 손님에게 보여요.' : '지점을 등록했어요.')
           navigate('/branches/' + saved.id + '/edit?menu=spaces', { replace: true })
           return
         }
@@ -211,7 +212,7 @@ function BranchForm({ auth, branch, onSave }) {
   const save = <>
     {feedback && <Notice error={feedback.error}>{feedback.text}</Notice>}
     <div className="console-save"><button type="submit" form={formId} className="button" disabled={busy || !address || !coordinates}>
-      {busy ? t('저장 중…') : editing ? t('변경 사항 저장') : t('지점 등록')}
+      {busy ? t('저장 중…') : t(editing ? '변경 사항 저장' : auth.isAdmin ? '지점 등록' : '신청하기')}
     </button></div>
   </>
 
@@ -222,7 +223,7 @@ function BranchForm({ auth, branch, onSave }) {
 
   return <div className="console-form">
     <section className="console-panel"><div className="console-panel-head"><div><h2>{t('기본 정보')}</h2>
-      {!auth.isAdmin && <p>{t('등록한 뒤에는 지점 이름과 주소를 직접 바꿀 수 없으니 정확히 입력해 주세요.')}</p>}</div></div>{info}</section>
+      {!auth.isAdmin && <p>{t('신청한 뒤에는 지점 이름과 주소를 직접 바꿀 수 없으니 정확히 입력해 주세요.')} {t('전체 관리자가 승인하면 손님에게 보여요.')}</p>}</div></div>{info}</section>
     <section className="console-panel"><h2>{t('지점 사진')}</h2>
       <fieldset disabled={busy}><BranchImagesField files={files} onChange={setFiles} /></fieldset>
     </section>
@@ -251,8 +252,8 @@ const menus = [
 
 function StatusControl({ branch, isAdmin, accessToken, onSave }) {
   const { t } = useLanguage()
-  // 운영 종료로 바꾸거나 종료한 지점을 다시 여는 일은 전체 관리자만 할 수 있다.
-  const options = Object.entries(branchStatuses).filter(([value]) => isAdmin || value !== 'TERMINATED')
+  // 운영 종료로 바꾸거나 종료한 지점을 다시 여는 일은 전체 관리자만 할 수 있다. 승인 대기로는 아무도 되돌릴 수 없다.
+  const options = Object.entries(branchStatuses).filter(([value]) => value !== 'PENDING' && (isAdmin || value !== 'TERMINATED'))
   const [busy, setBusy] = useState(false)
 
   async function change(status) {
@@ -276,19 +277,22 @@ function StatusControl({ branch, isAdmin, accessToken, onSave }) {
 }
 
 // 예약을 받기까지 남은 단계를 보여주고, 모두 마치면 사라진다.
-function SetupSteps({ missing, path }) {
+function SetupSteps({ missing, pending, path }) {
   const { t } = useLanguage()
-  if (!missing.spaces && !missing.hours) return null
+  const notReady = missing.spaces || missing.hours
+  if (!notReady && !pending) return null
   const steps = [
-    { title: '지점 등록', done: true },
+    { title: pending ? '지점 등록 신청' : '지점 등록', done: true },
     { title: '공간 추가', done: !missing.spaces, menu: 'spaces' },
     { title: '운영시간 설정', done: !missing.hours, menu: 'hours' },
+    ...pending ? [{ title: '전체 관리자 승인', done: false }] : [],
   ]
   return <section className="setup-steps" aria-labelledby="setup-steps-heading">
-    <h2 id="setup-steps-heading">{t('아래 단계를 마치면 예약을 받을 수 있어요.')}</h2>
+    <h2 id="setup-steps-heading">{t(!pending ? '아래 단계를 마치면 예약을 받을 수 있어요.'
+      : notReady ? '승인을 기다리는 동안 남은 단계를 준비해 주세요.' : '준비를 마쳤어요. 전체 관리자가 승인하면 손님에게 보여요.')}</h2>
     <ol>{steps.map(({ title, done, menu }, index) => <li key={title} data-done={done || undefined}>
       <span aria-hidden="true">{done ? '✓' : index + 1}</span>
-      {done ? <strong>{t(title)}<span className="sr-only"> {t('완료')}</span></strong> : <Link to={path + menu}>{t(title)}</Link>}
+      {done ? <strong>{t(title)}<span className="sr-only"> {t('완료')}</span></strong> : menu ? <Link to={path + menu}>{t(title)}</Link> : <span>{t(title)}</span>}
     </li>)}</ol>
   </section>
 }
@@ -302,6 +306,7 @@ function BranchConsole({ initialBranch, auth, params }) {
   const path = '/branches/' + branch.id + '/edit?menu='
   const ready = !setup.loading && !setup.error
   const missing = { spaces: ready && !setup.spaces.length, hours: ready && !setup.openDays }
+  const pending = branch.status === 'PENDING'
   const merge = (saved) => setBranch((previous) => ({ ...previous, ...saved, id: previous.id }))
   const setupPanel = (panel) => setup.loading ? <Notice>{t('지점 정보를 불러오는 중이에요.')}</Notice>
     : setup.error ? <Notice error>{setup.error}</Notice> : panel
@@ -332,11 +337,15 @@ function BranchConsole({ initialBranch, auth, params }) {
     <header className="branch-head">
       <BranchPhoto src={branch.image} />
       <div><h1>{branch.name}</h1><p>{[branch.address, branch.addressDetail].filter(Boolean).join(' ')}</p></div>
-      {auth.isAdmin || branch.status !== 'TERMINATED' ? <StatusControl branch={branch} isAdmin={auth.isAdmin} accessToken={auth.accessToken} onSave={merge} />
+      {pending && auth.isAdmin ? <>
+        <span className={'badge ' + branchStatusTones.PENDING}>{t(branchStatuses.PENDING)}</span>
+        <BranchApproveButton branch={branch} notReady={missing.spaces || missing.hours} accessToken={auth.accessToken} onApproved={merge} />
+      </>
+        : auth.isAdmin || !['PENDING', 'TERMINATED'].includes(branch.status) ? <StatusControl branch={branch} isAdmin={auth.isAdmin} accessToken={auth.accessToken} onSave={merge} />
         : <span className={'badge ' + (branchStatusTones[branch.status] ?? 'gray')}>{t(branchStatuses[branch.status] ?? branch.status)}</span>}
-      <Link to={'/branches/' + branch.id} className="button small secondary">{t('손님 화면 보기')}</Link>
+      {!pending && <Link to={'/branches/' + branch.id} className="button small secondary">{t('손님 화면 보기')}</Link>}
     </header>
-    <SetupSteps missing={missing} path={path} />
+    {ready && <SetupSteps missing={missing} pending={pending} path={path} />}
     <div className="console-layout">
       <nav className="console-menu" aria-label={t('지점 관리 메뉴')}>
         {visible.map(({ key, title }) => <Link key={key} to={path + key} aria-current={key === active ? 'page' : undefined}>
@@ -358,24 +367,14 @@ function BranchEditor({ id, auth, params }) {
   return <BranchConsole initialBranch={branches[0]} auth={auth} params={params} />
 }
 
-// 지점 관리자는 한 지점만 맡을 수 있어, 이미 맡은 지점이 있으면 그 지점의 관리 화면으로 보낸다.
-function OwnBranchForm({ auth }) {
-  const { t } = useLanguage()
-  const { branches, loading, error } = useBranches(undefined, auth.accessToken)
-  if (loading) return <Notice>{t('지점 정보를 불러오는 중이에요.')}</Notice>
-  if (error) return <Notice error>{error}</Notice>
-  if (branches.length) return <Redirect to={'/branches/' + branches[0].id + '/edit'} message="이미 맡은 지점이 있어 관리 화면으로 이동했어요." />
-  return <BranchForm auth={auth} />
-}
-
 export default function BranchRegistrationPage({ auth, id, params }) {
   const { t } = useLanguage()
   const path = id ? '/branches/' + id + '/edit' + (params.size ? '?' + params : '') : '/branches/new'
   return <div className="container page console">
     <Link className="back-link" to="/admin/branches">{t('← 지점 관리')}</Link>
-    {!id && <h1>{t('지점 등록')}</h1>}
+    {!id && <h1>{t(auth.canManageBranches && !auth.isAdmin ? '새 지점 등록 신청' : '지점 등록')}</h1>}
     <AdminOnly auth={auth} allowed={auth.canManageBranches} returnTo={path} {...branchAccessMessages}>
-      {id ? <BranchEditor id={id} auth={auth} params={params} /> : auth.isAdmin ? <BranchForm auth={auth} /> : <OwnBranchForm auth={auth} />}
+      {id ? <BranchEditor id={id} auth={auth} params={params} /> : <BranchForm auth={auth} />}
     </AdminOnly>
   </div>
 }

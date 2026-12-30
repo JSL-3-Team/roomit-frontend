@@ -1,5 +1,5 @@
-export const branchStatuses = { OPEN: '운영 중', CLOSED: '운영 중단', TERMINATED: '운영 종료' }
-export const branchStatusTones = { OPEN: 'green', CLOSED: 'gray', TERMINATED: 'red' }
+export const branchStatuses = { PENDING: '승인 대기', OPEN: '운영 중', CLOSED: '운영 중단', TERMINATED: '운영 종료' }
+export const branchStatusTones = { PENDING: 'amber', OPEN: 'green', CLOSED: 'gray', TERMINATED: 'red' }
 export const applicationStatuses = {
   PENDING: { label: '심사 중', tone: '' }, APPROVED: { label: '승인됨', tone: 'green' }, REJECTED: { label: '거절됨', tone: 'red' },
 }
