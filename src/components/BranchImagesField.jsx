@@ -4,7 +4,7 @@ import { addImageFiles, maxPhotos } from '../lib/imageFiles'
 import BranchPhoto from './BranchPhoto'
 import { Notice } from './ui'
 
-function FilePreview({ file }) {
+export function FilePreview({ file }) {
   const image = useRef(null)
 
   useEffect(() => {
@@ -43,9 +43,12 @@ export default function BranchImagesField({ files, onChange, savedPhotos = [], o
         {onRemoveSaved && <button className="photo-remove" type="button" aria-label={t('사진 {number} 삭제', { number: index + 1 })}
           onClick={() => { setProblem(null); onRemoveSaved(url) }}>×</button>}
       </li>)}
-      {files.map((file) => <li key={JSON.stringify([file.name, file.size, file.lastModified])}>
+      {files.map((file, index) => <li key={JSON.stringify([file.name, file.size, file.lastModified])}>
         <FilePreview file={file} />
-        <small className="photo-label pending">{t('저장 전')}</small>
+        {/* 아직 저장된 사진이 없는 새 등록에서는 첫 사진이 대표가 된다. */}
+        {showCover && !onRemoveSaved && !savedPhotos.length
+          ? index === 0 && <small className="photo-label">{t('대표')}</small>
+          : <small className="photo-label pending">{t('저장 전')}</small>}
         <button className="photo-remove" type="button" aria-label={t('{name} 선택 해제', { name: file.name })}
           onClick={() => { setProblem(null); onChange(files.filter((item) => item !== file)) }}>×</button>
       </li>)}

@@ -1,9 +1,10 @@
 import { useId, useRef, useState } from 'react'
-import { cancelAdminPayment, cancelAdminReservation, cancelPayment, cancelReservation } from '../api/roomit'
+import { cancelAdminPayment, cancelAdminReservation, cancelBranchReservation, cancelPayment, cancelReservation } from '../api/roomit'
 import { useLanguage } from '../i18n/language'
 import { Notice } from './ui'
 
-export default function CancelBooking({ reservationId, orderId, payments, admin, eligible, accessToken, reload }) {
+// branchId를 넘기면 지점 관리자용 취소를 사용한다. note는 취소하기 전에 알아 둘 내용이다.
+export default function CancelBooking({ reservationId, orderId, branchId, payments, admin, small, note, eligible, accessToken, reload }) {
   const { t } = useLanguage()
   const id = useId()
   const dialog = useRef(null)
@@ -24,7 +25,8 @@ export default function CancelBooking({ reservationId, orderId, payments, admin,
     setBusy(true)
     setError('')
     try {
-      if (admin && refund) await cancelAdminPayment({ orderId, cancelReason: reason }, accessToken)
+      if (branchId) await cancelBranchReservation(branchId, reservationId, reason || null, accessToken)
+      else if (admin && refund) await cancelAdminPayment({ orderId, cancelReason: reason }, accessToken)
       else if (refund) await cancelPayment({ orderId, cancelReason: reason }, accessToken)
       else if (admin) await cancelAdminReservation(reservationId, accessToken)
       else await cancelReservation(reservationId, accessToken)
@@ -41,7 +43,7 @@ export default function CancelBooking({ reservationId, orderId, payments, admin,
   }
 
   return <>
-    {eligible && <button className="button danger" type="button"
+    {eligible && <button className={'button danger' + (small ? ' small' : '')} type="button"
       aria-label={admin && !refund ? t('예약 #{id} 취소', { id: reservationId }) : undefined} onClick={() => {
       setError('')
       dialog.current.querySelector('form').reset()
@@ -51,8 +53,9 @@ export default function CancelBooking({ reservationId, orderId, payments, admin,
       onCancel={(event) => { if (busy) event.preventDefault() }}>
       <form onSubmit={submit} aria-busy={busy}>
         <h2 id={id + '-title'}>{title}</h2>
-        <p id={id + '-description'}>{t(refund ? (admin ? '이 결제의 전액을 환불할까요?' : '결제 금액이 전액 환불되고 예약이 취소돼요.')
+        <p id={id + '-description'}>{t(refund ? (admin && payments ? '이 결제의 전액을 환불할까요?' : '결제 금액이 전액 환불되고 예약이 취소돼요.')
           : admin ? '예약 #{id}을 취소할까요?' : '이 예약을 취소할까요?', { id: reservationId })}</p>
+        {note && <Notice>{note}</Notice>}
         {refund && <label>{t('취소 사유')}<textarea name="reason" required maxLength={200} readOnly={busy} rows={3} /></label>}
         {!eligible && !busy && <Notice error>{t('취소 가능 시간이 지났어요.')}</Notice>}
         {error && <Notice error>{error}</Notice>}

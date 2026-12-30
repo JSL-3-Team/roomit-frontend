@@ -296,6 +296,12 @@ export function listAdminReservations(accessToken, { page, size, sort, memberId 
 }
 export const cancelAdminReservation = (id, accessToken) =>
   api(adminReservationsPath + '/' + encodeURIComponent(id) + '/cancel', { method: 'POST', accessToken })
+// 지점 관리자용 예약 API. 회원 연락처와 결제를 함께 내려주고, 취소하면 결제된 금액도 환불하기로 한다.
+const branchReservationsPath = (branchId) => '/branch-admin' + branchPath(branchId) + '/reservations'
+export const listBranchReservations = (branchId, accessToken, { page, size, sort }, signal) =>
+  api(branchReservationsPath(branchId) + '?' + new URLSearchParams({ page, size, sort }), { accessToken, signal })
+export const cancelBranchReservation = (branchId, id, cancelReason, accessToken) =>
+  api(branchReservationsPath(branchId) + '/' + encodeURIComponent(id) + '/cancel', { body: { cancelReason }, accessToken })
 const paymentsPath = '/user/payments'
 export const listPayments = (accessToken, signal) => api(paymentsPath, { accessToken, signal })
 export const preparePayment = (body, accessToken) => api(paymentsPath + '/prepare', { body, accessToken })

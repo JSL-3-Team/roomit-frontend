@@ -27,7 +27,7 @@ npm run build
 | 공간 상세·예약 | `/branches/:id` | 갤러리, 공간·날짜·인원·시간 선택 |
 | 결제하기 | `/payments/checkout?reservationId=…` | 예약 정보, 남은 시간, 결제수단 선택 |
 | 예약 완료 | `/payments/:id/complete` | 결제 결과와 예약 요약 |
-| 지점 관리 | `/admin/branches`, `/branches/new`, `/branches/:id/edit` | 지점 검색·상태 필터, 기본 정보, 사진, 공간·요금, 운영시간, 휴무일 |
+| 지점 관리 | `/admin/branches`, `/branches/new`, `/branches/:id/edit` | 지점 검색·상태 필터, 기본 정보, 예약·요청 사항, 사진, 공간·요금, 운영시간, 휴무일 |
 | 마이페이지 | `/mypage/profile`, `/mypage/reservations`, `/mypage/payments` | 회원 정보, 예약·결제 내역, 예약 취소와 환불 |
 
 토스페이 인증 후에는 `/payments/success` 또는 `/payments/fail`을 거친다. `/signup`에서 이메일 인증과 회원가입을 진행하고, `/login`에서 로그인한다. 비밀번호를 잊으면 `/password-reset`에서 임시 비밀번호를 메일로 받는다.

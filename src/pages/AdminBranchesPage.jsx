@@ -27,7 +27,7 @@ function BranchRow({ branch }) {
     <td data-label={t('운영시간')}>{!ready ? unknown : setup.openDays ? t('주 {count}일', { count: setup.openDays })
       : <Link className="console-warning" to={path + '?menu=hours'}>{t('설정 필요')}</Link>}</td>
     <td data-label={t('전화번호')}>{branch.phoneNumber || '-'}</td>
-    <td data-action><Link className="button small secondary" to={path} aria-label={t('{name} 관리', { name: branch.name })}>{t('관리')}</Link></td>
+    <td data-action>{branch.status !== 'PENDING' && <Link className="button small secondary" to={path + '?menu=reservations'} aria-label={t('{name} 예약 보기', { name: branch.name })}>{t('예약 보기')}</Link>}<Link className="button small secondary" to={path} aria-label={t('{name} 관리', { name: branch.name })}>{t('관리')}</Link></td>
   </tr>
 }
 
