@@ -1,4 +1,4 @@
-import { getBranch, getReservation, getSpace, listAdminPayments, listAdminReservations, listPayments, listReservations, listReviewedReservationIds } from './roomit'
+import { getBranch, getReservation, getSpace, listAdminPayments, listAdminReservations, listMyReviews, listPayments, listReservations, listReviewedReservationIds } from './roomit'
 import { seoulDay } from '../lib/format'
 import { reservationTab, reservationTabs, reviewPeriod } from '../lib/booking'
 import { getBranchPhotos } from '../lib/branchPhotos'
@@ -13,7 +13,7 @@ async function withSpaces(items, signal) {
     const { spaceId } = item
     if (!spaces.has(spaceId)) spaces.set(spaceId, getSpace(spaceId, signal).catch(() => null))
     const space = await spaces.get(spaceId)
-    const branchId = space?.branchId
+    const branchId = space?.branchId ?? item.branchId
     if (branchId && !branches.has(branchId)) {
       branches.set(branchId, getBranch(branchId, signal).catch(() => null))
     }
@@ -30,6 +30,14 @@ export async function loadBooking(id, accessToken, signal) {
   const item = await getReservation(id, accessToken, signal)
   const [booking] = await withSpaces([item], signal)
   return booking
+}
+
+// 리뷰에는 지점과 예약 번호만 있어 이용한 지점, 공간, 날짜를 예약에서 찾아 붙인다.
+export async function loadMyReviews({ accessToken, page }, signal) {
+  const result = await listMyReviews(accessToken, { page, size: pageSize }, signal)
+  const bookings = await withSpaces(await Promise.all(result.content.map(async ({ reservationId, branchId }) =>
+    ({ ...await getReservation(reservationId, accessToken, signal), branchId }))), signal)
+  return { ...result, items: result.content.map((review, index) => ({ ...review, booking: bookings[index] })) }
 }
 
 export async function loadAdminReservations(accessToken, query, signal) {

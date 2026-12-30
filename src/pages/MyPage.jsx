@@ -4,6 +4,7 @@ import { loadBooking, loadNextBooking, loadPayment, loadPaymentTab, loadReservat
 import { listPayments } from '../api/roomit'
 import BranchPhoto from '../components/BranchPhoto'
 import ManagerApplication from '../components/ManagerApplication'
+import MyReviews from '../components/MyReviews'
 import PaymentHistory, { PaymentDetail } from '../components/PaymentHistory'
 import ReservationDetail from '../components/ReservationDetail'
 import ReservationList from '../components/ReservationList'
@@ -18,9 +19,10 @@ const sections = {
   profile: { title: '내 정보', icon: 'user' },
   reservations: { title: '예약 내역', icon: 'calendar', description: '예약 일정과 진행 상태를 확인해요.' },
   payments: { title: '결제 내역', icon: 'card', description: '결제 금액과 상세 정보를 확인해요.' },
+  reviews: { title: '내 리뷰', icon: 'star', description: '내가 쓴 리뷰를 보고 고칠 수 있어요.' },
 }
 
-const tabsOf = { profile: [''], reservations: reservationTabs, payments: paymentTabs }
+const tabsOf = { profile: [''], reservations: reservationTabs, payments: paymentTabs, reviews: [''] }
 
 function MemberProfile({ auth }) {
   const { locale, t } = useLanguage()
@@ -143,7 +145,7 @@ function AccountBanner({ name, loginPath }) {
 function ActivityLinks() {
   const { t } = useLanguage()
   return <div className="account-shortcuts">
-    {['reservations', 'payments'].map((key) => {
+    {['reservations', 'payments', 'reviews'].map((key) => {
       const { title, icon, description } = sections[key]
       return <Link key={key} to={`/mypage/${key}`} className="account-shortcut">
         <span className={'account-icon account-shortcut-icon ' + key}><Icon name={icon} size={22} /></span>
@@ -303,13 +305,13 @@ export default function MyPage({ section, id, auth, params }) {
         </Link>)}
       </nav>
       <div className="account-main">
-        {auth.accessToken ? <SignedInAccount key={JSON.stringify([auth.accessToken, section, id, page, tab])}
+        {auth.accessToken ? section === 'reviews' ? <MyReviews key={page} accessToken={auth.accessToken} page={page} /> : <SignedInAccount key={JSON.stringify([auth.accessToken, section, id, page, tab])}
           page={page} tab={tab} section={section} id={id} auth={auth} /> : <>
           <AccountBanner loginPath={loginPath} />
           {section === 'profile' ? <ActivityLinks /> : <section className="account-panel account-empty">
             <span className="account-icon"><Icon name={sections[section].icon} size={23} /></span>
             <h2>{t(sections[section].title)}</h2>
-            <p>{t(section === 'payments' ? '로그인하면 결제 내역을 확인할 수 있어요.' : '로그인하면 예약 내역을 확인할 수 있어요.')}</p>
+            <p>{t(section === 'reviews' ? '로그인하면 내가 쓴 리뷰를 확인할 수 있어요.' : section === 'payments' ? '로그인하면 결제 내역을 확인할 수 있어요.' : '로그인하면 예약 내역을 확인할 수 있어요.')}</p>
           </section>}
         </>}
       </div>

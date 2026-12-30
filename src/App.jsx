@@ -29,6 +29,7 @@ function screen(path, params, auth, t) {
   const complete = path.match(/^\/payments\/([\w-]+)\/complete$/)
   if (complete) return <CompletePage id={complete[1]} auth={auth} />
   const history = path.match(/^\/mypage\/(reservations|payments)(?:\/([\w-]+))?$/)
+  if (path === '/mypage/reviews') return <MyPage params={params} section="reviews" auth={auth} />
   if (history || path === '/mypage' || path === '/mypage/profile') return <MyPage params={params} section={history?.[1] ?? 'profile'} id={history?.[2]} auth={auth} />
   if (path === '/signup' || path === '/login' || path === '/password-reset') return <AuthPage mode={path.slice(1)} memberName={auth.memberName} onLogin={auth.login} returnTo={params.get('returnTo')} />
   return <div className="container page"><Empty title={t('페이지를 찾을 수 없어요.')}><Link to="/">{t('홈으로 돌아가기')}</Link></Empty></div>

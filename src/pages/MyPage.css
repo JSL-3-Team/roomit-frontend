@@ -81,7 +81,7 @@
 .account-banner .account-banner-secondary { background: #172e54a0; border-color: #cbdaf7a0; color: #fff; }
 .account-banner .account-banner-secondary:hover { background: #244673; }
 
-.account-shortcuts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.account-shortcuts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 .account-shortcut {
   display: flex;
   align-items: center;
@@ -97,8 +97,9 @@
 .account-shortcut:hover { border-color: #91b7e9; background: #fbfdff; }
 .account-shortcut-icon { width: 47px; height: 47px; }
 .account-shortcut-icon.payments { color: #087067; background: #e6f6f1; }
+.account-shortcut-icon.reviews { color: #9a5b00; background: #fff3dc; }
 .account-shortcut-copy { display: grid; gap: 4px; }
-.account-shortcut-copy > span { color: var(--muted); font-size: .87rem; }
+.account-shortcut-copy > span { color: var(--muted); font-size: .87rem; word-break: keep-all; }
 .account-shortcut > svg { margin-left: auto; color: #5f7495; }
 
 .account-overview { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 16px; }
@@ -290,7 +291,7 @@
   .account-heading { margin-bottom: 17px; }
   .account-layout { grid-template-columns: minmax(0, 1fr); }
   .admin-reservations-layout { grid-template: "navigation" "reservations" / minmax(0, 1fr); }
-  .account-layout > .account-nav { grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 5px; gap: 3px; }
+  .account-layout > .account-nav { grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 5px; gap: 3px; }
   .account-layout > .account-nav a { justify-content: center; gap: 6px; min-height: 42px; padding: 7px 3px; font-size: .85rem; }
   .account-layout > .account-nav a svg:last-child { display: none; }
   .account-panel:not(.account-nav) { padding: 17px; }
@@ -299,7 +300,8 @@
 @media (max-width: 560px) {
   .account-banner { min-height: 0; flex-direction: column; align-items: flex-start; background-position: 65% center; }
   .account-banner p { font-size: .91rem; }
-  .account-shortcuts { gap: 9px; }
+  .account-shortcuts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+  .account-shortcut:last-child { grid-column: 1 / -1; }
   .account-shortcut { min-height: 82px; padding: 11px; gap: 7px; }
   .account-shortcut-icon { width: 32px; height: 32px; border-radius: 9px; }
   .account-shortcut-icon svg, .account-nav svg { width: 16px; height: 16px; }

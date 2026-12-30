@@ -241,9 +241,11 @@ export const getBranchReviewSummary = (id, accessToken, signal) =>
   api(branchReviewsPath(id, accessToken) + '/summary', { accessToken, signal })
 export const listBranchReviews = (id, page, accessToken, signal) =>
   api(branchReviewsPath(id, accessToken) + '?' + new URLSearchParams({ page, size: 5 }), { accessToken, signal })
+export const listMyReviews = (accessToken, { page, size }, signal) =>
+  api(reviewsPath + '?' + new URLSearchParams({ page, size }), { accessToken, signal })
 export async function findReservationReview(reservationId, accessToken, signal) {
   for (let page = 0; ; page++) {
-    const result = await api(reviewsPath + '?' + new URLSearchParams({ page, size: 50 }), { accessToken, signal })
+    const result = await listMyReviews(accessToken, { page, size: 50 }, signal)
     const review = result.content.find((item) => String(item.reservationId) === String(reservationId))
     if (review || !result.hasNext) return review ?? null
   }
@@ -251,7 +253,7 @@ export async function findReservationReview(reservationId, accessToken, signal) 
 export async function listReviewedReservationIds(accessToken, signal) {
   const ids = new Set()
   for (let page = 0; ; page++) {
-    const result = await api(reviewsPath + '?' + new URLSearchParams({ page, size: 50 }), { accessToken, signal })
+    const result = await listMyReviews(accessToken, { page, size: 50 }, signal)
     for (const { reservationId } of result.content) ids.add(String(reservationId))
     if (!result.hasNext) return ids
   }

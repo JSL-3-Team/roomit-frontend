@@ -28,7 +28,7 @@ npm run build
 | 결제하기 | `/payments/checkout?reservationId=…` | 예약 정보, 남은 시간, 결제수단 선택 |
 | 예약 완료 | `/payments/:id/complete` | 결제 결과와 예약 요약 |
 | 지점 관리 | `/admin/branches`, `/branches/new`, `/branches/:id/edit` | 지점 검색·상태 필터, 기본 정보, 예약·요청 사항, 사진, 공간·요금, 운영시간, 휴무일 |
-| 마이페이지 | `/mypage/profile`, `/mypage/reservations`, `/mypage/payments` | 회원 정보, 예약·결제 내역, 예약 취소와 환불 |
+| 마이페이지 | `/mypage/profile`, `/mypage/reservations`, `/mypage/payments`, `/mypage/reviews` | 회원 정보, 예약·결제 내역, 예약 취소와 환불, 내가 쓴 리뷰 수정·삭제 |
 
 토스페이 인증 후에는 `/payments/success` 또는 `/payments/fail`을 거친다. `/signup`에서 이메일 인증과 회원가입을 진행하고, `/login`에서 로그인한다. 비밀번호를 잊으면 `/password-reset`에서 임시 비밀번호를 메일로 받는다.
 
@@ -47,7 +47,7 @@ roomit-frontend/
 │   │   ├── SearchPage.jsx      지도와 검색 결과 목록
 │   │   ├── BranchPage.jsx      지점 상세, 사진 갤러리, 예약 폼 배치
 │   │   ├── PaymentPages.jsx    결제, 토스페이 복귀, 완료
-│   │   ├── MyPage.jsx          내 정보, 예약 내역, 결제 내역 메뉴
+│   │   ├── MyPage.jsx          내 정보, 예약 내역, 결제 내역, 내 리뷰 메뉴
 │   │   └── AuthPage.jsx        이메일 인증, 회원가입, 로그인
 │   ├── components/
 │   │   ├── Layout.jsx          헤더, 메뉴, 푸터
