@@ -6,7 +6,7 @@ import { useBranches } from '../data/useBranches'
 
 export default function HomePage() {
   const { t } = useLanguage()
-  const { branches, loading, error } = useBranches()
+  const { branches, loading, error } = useBranches('main')
   return <>
     <SearchHero />
     <section className="container popular">

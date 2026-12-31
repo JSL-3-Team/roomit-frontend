@@ -166,6 +166,8 @@ export async function api(path, options = {}) {
 }
 
 export const listBranches = (signal) => api('/branches', { signal })
+// 메인 화면용. 운영 중인 지점만 내려준다.
+export const listMainBranches = (signal) => api('/branches/main', { signal })
 // 전체 관리자에게는 모든 지점, 지점 관리자에게는 맡은 지점만 내려준다.
 export const listManagedBranches = (accessToken, signal) => api('/branch-admin/branches', { accessToken, signal })
 const branchPath = (id) => '/branches/' + encodeURIComponent(id)
