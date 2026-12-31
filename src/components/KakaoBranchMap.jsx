@@ -128,15 +128,16 @@ export default function KakaoBranchMap({ branches, query, onBounds, onSearchHere
       const longitude = Number(branch.longitude)
       if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) continue
 
+      const closed = !branch.external && branch.status === 'CLOSED'
       current.add(branch.id)
       const existing = pins.get(branch.id)
-      if (existing && existing.name === branch.name && existing.external === branch.external &&
+      if (existing && existing.name === branch.name && existing.external === branch.external && existing.closed === closed &&
         existing.latitude === latitude && existing.longitude === longitude) continue
 
       existing?.marker.setMap(null)
       const pin = document.createElement('button')
       pin.type = 'button'
-      pin.className = branch.external ? 'map-pin external' : 'map-pin'
+      pin.className = 'map-pin' + (branch.external ? ' external' : closed ? ' closed' : '')
       pin.setAttribute('aria-label', branch.name)
       pin.title = branch.name
       pin.textContent = '●'
@@ -146,7 +147,7 @@ export default function KakaoBranchMap({ branches, query, onBounds, onSearchHere
         position: new maps.LatLng(latitude, longitude),
         yAnchor: 0.5,
       })
-      pins.set(branch.id, { marker, latitude, longitude, name: branch.name, external: branch.external })
+      pins.set(branch.id, { marker, latitude, longitude, name: branch.name, external: branch.external, closed })
     }
     for (const [id, { marker }] of pins) {
       if (current.has(id)) continue

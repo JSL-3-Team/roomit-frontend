@@ -1,4 +1,5 @@
 import { useLanguage } from '../i18n/language'
+import { branchStatuses } from '../lib/branchAdmin'
 import { won } from '../lib/format'
 import BranchPhoto from './BranchPhoto'
 import { Icon, Link } from './ui'
@@ -8,7 +9,8 @@ export default function BranchCard({ branch, horizontal = false, query = '' }) {
   const { rooms = [], image, name, address, rating, walk, external } = branch
   const price = rooms.length ? Math.min(...rooms.map((room) => room.price)) : null
   const capacity = rooms.length ? Math.max(...rooms.map((room) => room.capacity)) : null
-  const className = 'branch-card' + (horizontal ? ' horizontal' : '') + (external ? ' external' : '')
+  const closed = !external && branch.status === 'CLOSED'
+  const className = 'branch-card' + (horizontal ? ' horizontal' : '') + (external ? ' external' : '') + (closed ? ' closed' : '')
   const content = <>
     {horizontal && external && !image ? <span className="branch-location-icon"><Icon name="pin" size={20} /></span> : <div className="branch-photo">
       <BranchPhoto src={image} alt={t('{space} 공간 사진', { space: name })} loading="lazy" />
@@ -19,6 +21,7 @@ export default function BranchCard({ branch, horizontal = false, query = '' }) {
       <p><Icon name="pin" size={15} />{address}</p>
       {horizontal && rating && <p><span className="star">★</span> {rating.toFixed(1)} ({branch.reviews})</p>}
       <div className="branch-meta">
+        {closed && <span className="badge amber">{t(branchStatuses.CLOSED)}</span>}
         {capacity && <span><Icon name="users" size={15} /> {t('최대 {count}명', { count: capacity })}</span>}
         {price !== null && <span><Icon name="clock" size={15} /> {t('시간당 {amount}~', { amount: won(price, locale) })}</span>}
         {external && <span className="badge gray">{t(branch.mapsUrl ? '카카오맵에서 보기' : '외부 시설')}</span>}

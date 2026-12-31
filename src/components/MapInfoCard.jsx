@@ -55,7 +55,7 @@ export default function MapInfoCard({ instance, place, query, onClose }) {
     <button type="button" className="map-card-close" aria-label={t('닫기')} onClick={onClose}>×</button>
     <div className="map-card-body">
       <p className="map-card-kind"><span className={'badge' + (external ? ' gray' : '')}>{t(external ? '외부 시설' : '룸잇 등록 지점')}</span>
-        {unavailable && <span className="badge red">{t(branchStatuses[status] ?? status)}</span>}
+        {unavailable && <span className={'badge ' + (status === 'CLOSED' ? 'amber' : 'red')}>{t(branchStatuses[status] ?? status)}</span>}
         {category && <span>{category}</span>}</p>
       <h3>{name}</h3>
       <p>{[address, addressDetail].filter(Boolean).join(' ')}</p>
